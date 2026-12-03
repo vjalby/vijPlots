@@ -255,6 +255,33 @@ test_that("qqplot: names the group that cannot be estimated or standardized", {
                  "Unable to estimate the distribution parameters of group b using MME method")
 })
 
+test_that("qqplot: a one-case group with given parameters gets a bootstrap band, not a tail-sensitive one", {
+    data <- data.frame(x = c(1.2, 0.3, -0.5, 0.8, 2.1, 5), g = factor(c("a", "a", "a", "a", "a", "b")))
+    run <- function(...) vijPlots::qqplot(data = data, dep = "x", group = "g", band = TRUE,
+                                          paramMethod = "paraValue", param1 = 0, param2 = 1, ...)
+    for (type in c("QQ", "PP")) {
+        band <- run(type = type, methodQQ = "boot", methodPP = "boot")$plot$state$qq$band
+        expect_equal(as.vector(table(band$.GROUP)), c(5, 1))
+        expect_false(anyNA(band))
+    }
+    expect_error(run(methodQQ = "ts"), "At least two observations are required in group b")
+})
+
+test_that("qqplot: method of moments and MLE estimates of the uniform and log-normal parameters", {
+    x <- c(2.1, 2.9, 3.4, 4.2, 4.8, 3.7, 2.6)
+    params <- function(distrib, method)
+        vijPlots::qqplot(data = data.frame(x = x), dep = "x", group = NULL, distrib = distrib,
+                         paramEstMethod = method)$paramTable$asDF
+    unifMme <- params("unif", "mme")
+    expect_equal(c(unifMme$min, unifMme$max), mean(x) + c(-1, 1) * sqrt(3) * sd(x))
+    unifMle <- params("unif", "mle")
+    expect_equal(c(unifMle$min, unifMle$max), range(x))
+    lnormMme <- params("lnorm", "mme")
+    # Moments of the log-normal: E = exp(meanlog + sdlog²/2), Var = (exp(sdlog²) - 1) E²
+    expect_equal(exp(lnormMme$meanlog + lnormMme$sdlog^2 / 2), mean(x))
+    expect_equal((exp(lnormMme$sdlog^2) - 1) * mean(x)^2, var(x))
+})
+
 test_that("qqplot: user-specified distribution parameters", {
     testPlot <- vijPlots::qqplot(
         data = testData,

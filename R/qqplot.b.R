@@ -74,7 +74,8 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             byGroup <- !is.null(groupVar) && self$options$paramMethod == "paraEstimate"
             standardizeByGroup <- !is.null(groupVar) && self$options$standardize
-            levels <- if (byGroup || standardizeByGroup) levels(droplevels(data[[groupVar]])) else NULL
+            tsBand <- self$options$type == "QQ" && self$options$band && self$options$methodQQ == "ts"
+            levels <- if (byGroup || standardizeByGroup || (!is.null(groupVar) && tsBand)) levels(droplevels(data[[groupVar]])) else NULL
             for (level in levels) {
                 x <- data[[depVar]][data[[groupVar]] == level]
                 if (length(x) < 2)
@@ -148,7 +149,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             #### Points, reference line and band ####
 
-            if (self$options$type == "QQ" && self$options$band && self$options$methodQQ == "ts" && distrib != "norm")
+            if (tsBand && distrib != "norm")
                 vijWarningMessage(self, .("Tail-sensitive confidence bands are only valid for the Normal distribution."))
 
             image <- self$results$plot
@@ -340,6 +341,8 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         },
         .mleParameters = function(distName, aVar) {
             # Mod from https://github.com/aloy/qqplotr/blob/master/R/stat_pp_point.R
+            if (distName == "unif") # Not in MASS::fitdistr()
+                return(list(min = min(aVar), max = max(aVar)))
             distFun <- switch(distName,
                         beta = "beta",
                         cauchy = "cauchy",
@@ -381,9 +384,8 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 rate <- m/s**2
                 params <- list(shape = shape, rate = rate)
             } else if (distName == "lnorm") {
-                meanlog <- mean(log(aVar))
-                sdlog <- stats::sd(log(aVar))
-                params <- list(meanlog = meanlog, sdlog = sdlog)
+                sdlog2 <- log1p((s / m)^2)
+                params <- list(meanlog = log(m) - sdlog2/2, sdlog = sqrt(sdlog2))
             } else if (distName == "logis") {
                 location <- m
                 scale <- sqrt(3)*s/pi
@@ -391,7 +393,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             } else if (distName == "norm") {
                 params <- list(mean = m, sd = s)
             } else if (distName == "unif") {
-                params <- list(min = min(aVar), max = max(aVar))
+                params <- list(min = m - sqrt(3)*s, max = m + sqrt(3)*s)
             } else { # if (distName %in% c("cauchy","chisq", "f", "weibull","t")) {
                 params <- NULL
             }
@@ -472,7 +474,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                         lower <- fitted - stdErr * zCrit
                         upper <- fitted + stdErr * zCrit
                     } else if (bandType == "boot") { # Parametric bootstrap
-                        bs <- apply(matrix(do.call(rFunc, c(list(n = n * B), as.list(params))), n, B), 2, sort)
+                        bs <- matrix(apply(matrix(do.call(rFunc, c(list(n = n * B), as.list(params))), n, B), 2, sort), n, B)
                         upper <- apply(bs, 1, stats::quantile, probs = (1 + conf) / 2)
                         lower <- apply(bs, 1, stats::quantile, probs = (1 - conf) / 2)
                     } else if (bandType == "ks") { # Dvoretzky-Kiefer-Wolfowitz inequality
@@ -514,7 +516,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     x <- probs
                     if (bandType == "boot") { # Parametric bootstrap
                         bs <- matrix(do.call(rFunc, c(list(n = n * B), params)), n, B)
-                        sim <- apply(bs, 2, function(s) do.call(pFunc, c(list(q = sort(s)), params)))
+                        sim <- matrix(apply(bs, 2, function(s) do.call(pFunc, c(list(q = sort(s)), params))), n, B)
                         upper <- apply(sim, 1, stats::quantile, prob = (1 + conf) / 2)
                         lower <- apply(sim, 1, stats::quantile, prob = (1 - conf) / 2)
                     } else { # ell: Equal Local Levels, back to probabilities
@@ -563,7 +565,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 <p><strong>Detrended plot:</strong> The objects are <em>detrended</em> according to the reference line. This procedure may help reducing visual bias caused by the orthogonal distances from the points to the reference line.</p>
 <p><strong>Parameter values:</strong> The distribution parameters can be estimated from data using:</p>
 <ul>
-<li><strong>Maximum Likelihood Method</strong> (using MASS package) : it should work with all distributions but "t" and "uniform";</li>
+<li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum and maximum for "uniform") : it should work with all distributions but "t";</li>
 <li><strong>Method of Moments</strong> for moment based parameters : it should work with "normal", "log-normal", "Beta", "Exponential", "Gamma", "Logistic" and "Uniform" distributions;</li>
 </ul>
 <p>or entered by user:</p>

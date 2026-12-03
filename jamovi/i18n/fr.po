@@ -286,8 +286,9 @@ msgid ""
 "<p><strong>Parameter values:</strong> The distribution parameters can be "
 "estimated from data using:</p>\n"
 "<ul>\n"
-"<li><strong>Maximum Likelihood Method</strong> (using MASS package) : it "
-"should work with all distributions but \"t\" and \"uniform\";</li>\n"
+"<li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum "
+"and maximum for \"uniform\") : it should work with all distributions but "
+"\"t\";</li>\n"
 "<li><strong>Method of Moments</strong> for moment based parameters : it "
 "should work with \"normal\", \"log-normal\", \"Beta\", \"Exponential\", "
 "\"Gamma\", \"Logistic\" and \"Uniform\" distributions;</li>\n"
@@ -342,8 +343,8 @@ msgstr ""
 "distribution peuvent être estimés à partir des données à l'aide de :</p>\n"
 "<ul>\n"
 "<li><strong>Méthode du maximum de vraisemblance</strong> (avec le package "
-"MASS) : elle devrait fonctionner avec toutes les distributions sauf "
-"\"Student\" et \"Uniforme\";</li>\n"
+"MASS ; minimum et maximum pour \"Uniforme\") : elle devrait fonctionner avec "
+"toutes les distributions sauf \"Student\" ;</li>\n"
 "<li><strong>Méthode des moments</strong> pour les paramètres basés sur les "
 "moments : elle devrait fonctionner avec les distributions \"Normale\", "
 "\"Log-normale\", \"Beta\", \"Exponentielle\", \"Gamma\", \"Logistique\" et "
@@ -2863,7 +2864,7 @@ msgstr "Groupe + Effectif"
 
 #: piechart/options/labels/group+percent.title
 msgid "Group + Percent"
-msgstr "Groupe + Pourcent"
+msgstr "Groupe + Pourcentage"
 
 #: likertplot/results/comp/pwTable.columns.title
 msgid "Group 1"
@@ -4634,7 +4635,7 @@ msgstr "Résidus de Pearson"
 #: mosaic/options/labelType/percent.title
 #: piechart/options/labels/percent.title
 msgid "Percent"
-msgstr "Pourcent"
+msgstr "Pourcentage"
 
 #: likertplot/options/frequencies/percentages.title
 msgid "Percentages"

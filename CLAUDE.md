@@ -239,6 +239,17 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   on the Image — checked 2026-10-13). An audit suggesting to switch them to `requiresData: true`
   + reading `self$data` in `.plot()` is a file-size vs redraw-time trade-off already decided, not
   a defect — don't "fix" it.
+- **Keep the `jmvcore::select()` at the start of `.run()`** (checked 2026-11-28, jmvcore 28.3). In
+  jamovi, `self$data` holds only `self$options$varsRequired`: the variables of *every*
+  Variable/Variables option, including those of an inactive mode. So the `select()` does nothing
+  there, except in `areachart` (drops the other mode's variables from the state) and the legacy
+  `corresp` (its `naOmit()` would drop rows over the other mode's variables). In an R call (tests),
+  `self$data` is the whole data.frame. Without the `select()`, 7 states would hold every column:
+  `histogram`, `boxplot`, `raincloud`, `scatterplot`, `linechart`, `areachart`, `likertplot`. And the
+  `naOmit()`/`complete.cases()` that follows would drop rows over unused columns in 6 analyses:
+  `histogram`, `lollipop`, `qqplot`, and `vijWeightedData()`'s `barplot`/`piechart`/`mosaic`. Only
+  `barchart`'s (and the legacy `principal`'s) is superfluous: kept anyway (user's decision), same
+  pattern as the others and a safeguard if a `naOmit()` or raw rows ever reach its state.
 - Row-subsetting a data.frame with base `[` (`df <- df[keep, ]`, e.g. to drop `NA`-group rows)
   silently drops each column's *custom* attributes — `levels`/`class` on a factor survive, but an
   attribute like the `"values"` numeric-coding attribute jmvcore attaches to labelled factor
@@ -584,6 +595,16 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   difference: a group whose values are all equal gets no curve (fitdistrplus's optimizer returned
   sd = 10% of |mean|, or 0.1, a meaningless curve). `ggh4x` stays, for `mosaic`'s
   `facetted_pos_scales()` (no ggplot2 equivalent).
+- **To check: `ggh4x`'s CRAN status (noted 2026-11-27).** In the first session after 2026-12-11, or before
+  any `.jmo` build, read https://cran.r-project.org/web/packages/ggh4x/index.html and tell the user
+  what it says. On 2026-11-27, 0.3.1 (2025-05-30) carried "issues need fixing before 2026-12-11": one test of
+  `weave_factors()` (unused by vijPlots) failed on R-devel only, with an issue (teunbrand/ggh4x#223) and a
+  PR (#225) opened by the maintainer. Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
+  4.5/4.6). If it gets archived, a new build no longer finds it on CRAN: install it from the CRAN archive or
+  GitHub, or replace `mosaic`'s `facetted_pos_scales()`. An untested idea: offset each facet's coordinates
+  (facet k in [k, k+1]) so the free limits differ, then a `breaks` function finds the facet's centres from
+  the limits and a `labels` function maps values to labels. Update or remove this note once it's settled
+  (a new version published, or the package archived).
 - **`ggdist` dropped (2026-11-27; user's decision, a slightly different look accepted):** `raincloud`'s
   `stat_halfeye()` is now `private$.cloud()`, a `geom_ribbon(orientation = "y")` (outline on the outer edge
   only) on `private$.statCloud()`: `stats::density()` over each group's own range, n = 501, Sheather-Jones
@@ -654,6 +675,16 @@ the "ts" band followed each group (it always uses the sample's robust centre/sca
   common). A separate `facet` variable, exclusive of `group`, was tried first and dropped: the crossed
   `enable: (!facet)` / `(!group)` on the two `VariablesListBox` targets had no effect in jamovi, so both
   could be filled.
+- **Review of 2026-12-03.** The "ts" band ignoring the given parameters, and boot/ELL staying on the law
+  with the Q-Q line, were raised again: already decided above, left as is. Fixed: (1) with given parameters
+  (no per-group checks), a one-case group crashed the bootstrap band (`apply()` turned the 1×B matrix into a
+  vector: now wrapped in `matrix(..., n, B)`, identical for n ≥ 2) and the "ts" band (no scale with one
+  value): the per-group checks (n ≥ 2, non-zero variance) now also run with a "ts" band. (2) The "MME" of
+  the uniform was min/max (the MLE) and that of the log-normal the moments of the logs (≈ MLE): now
+  `mean ± √3 sd` and `sdlog² = log1p((s / m)^2)` (exact for a tiny CV, where `log(1 + x)` gave 0), `meanlog = log(m) - sdlog²/2`; the uniform's MLE is min/max
+  (computed by hand, `MASS::fitdistr()` has no uniform; it used to error). `s` stays `stats::sd()` (n - 1),
+  like the other MME (user's decision): standardized data then give exactly N(0, 1) / ±√3. Old documents
+  with MME on a uniform or log-normal change when re-run.
 - `MASS::fitdistr()`'s MLE (logistic, Weibull, gamma) raises "NaNs produced" warnings while `optim()`
   explores invalid values, more often on small groups (pre-existing; whether jamovi shows them not
   checked), avoided in the tests.

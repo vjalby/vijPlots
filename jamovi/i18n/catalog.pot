@@ -236,8 +236,9 @@ msgid ""
 "<p><strong>Parameter values:</strong> The distribution parameters can be "
 "estimated from data using:</p>\n"
 "<ul>\n"
-"<li><strong>Maximum Likelihood Method</strong> (using MASS package) : it "
-"should work with all distributions but \"t\" and \"uniform\";</li>\n"
+"<li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum "
+"and maximum for \"uniform\") : it should work with all distributions but "
+"\"t\";</li>\n"
 "<li><strong>Method of Moments</strong> for moment based parameters : it "
 "should work with \"normal\", \"log-normal\", \"Beta\", \"Exponential\", "
 "\"Gamma\", \"Logistic\" and \"Uniform\" distributions;</li>\n"
@@ -1766,6 +1767,7 @@ msgstr ""
 msgid "Crosstab (% of responses)"
 msgstr ""
 
+#: R/barplot.b.R
 #: R/multcorresp.b.R
 #: barplot/results/frequencies.columns.title
 #: corresp/results/eigenvalues.columns.title
@@ -4321,6 +4323,10 @@ msgstr ""
 #: R/qqplot.b.R
 #: qqplot/ui[3].label
 msgid "Parameter Values"
+msgstr ""
+
+#: barplot/options/pareto.title
+msgid "Pareto curve"
 msgstr ""
 
 #: principal/options/rotation/parsimax.title

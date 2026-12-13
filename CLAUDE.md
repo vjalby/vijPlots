@@ -133,8 +133,10 @@ jamovi uses the module's icon (user's decision, 2026-11-28). Its filled style di
 jamovi's first implementation (commit `f1db386`, 2026-11-28, after 28.19) won't show it yet: its
 `analysetab.css` rule `[data-name="vijplots"]` (bundled icon) outranks the module's `--module-icon`
 ("jamovi's icons win"), and only the Analyses tab passes module icons, not `plotstab.ts` (vijPlots is
-`category: plots`). Harmless, the two icons being identical; recheck when jamovi releases it. To check after the next build: that the compiler keeps the
-`menuIcons` key in `0000.yaml`.
+`category: plots`). Harmless, the two icons being identical; recheck when jamovi releases it. Checked on the 1.5.0 `.jmo` (2026-12-13, jmvtools 28.4): the compiler
+keeps the `menuIcons` key in the module's `jamovi.yaml`, but doesn't copy `icons/vijPlots.svg` into the
+`.jmo` (no SVG in it). Harmless for now; once jamovi uses module icons, rebuild with a jmvtools that
+bundles the file and check the `.jmo` holds it.
 
 ### Shared utilities (`R/utils.R`, `R/utilsPlots.R`)
 
@@ -595,11 +597,12 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   difference: a group whose values are all equal gets no curve (fitdistrplus's optimizer returned
   sd = 10% of |mean|, or 0.1, a meaningless curve). `ggh4x` stays, for `mosaic`'s
   `facetted_pos_scales()` (no ggplot2 equivalent).
-- **To check: `ggh4x`'s CRAN status (noted 2026-11-27).** In the first session after 2026-12-11, or before
+- **To check: `ggh4x`'s CRAN status (noted 2026-11-27).** In the first session after 2027-01-09, or before
   any `.jmo` build, read https://cran.r-project.org/web/packages/ggh4x/index.html and tell the user
   what it says. On 2026-11-27, 0.3.1 (2025-05-30) carried "issues need fixing before 2026-12-11": one test of
   `weave_factors()` (unused by vijPlots) failed on R-devel only, with an issue (teunbrand/ggh4x#223) and a
-  PR (#225) opened by the maintainer. Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
+  PR (#225) opened by the maintainer. On 2026-12-13, still 0.3.1, not archived, deadline moved to "before
+  2027-01-09". Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
   4.5/4.6). If it gets archived, a new build no longer finds it on CRAN: install it from the CRAN archive or
   GitHub, or replace `mosaic`'s `facetted_pos_scales()`. An untested idea: offset each facet's coordinates
   (facet k in [k, k+1]) so the free limits differ, then a `breaks` function finds the facet's centres from
@@ -620,7 +623,12 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   and reflection), so the cloud tapers towards the data's ends instead of staying high; with groups
   overlapped (`groupTwo`) the outline is opaque (`after_scale`/`stage()` alpha for the colour failed on
   ggplot2 3.5.2) and groups are drawn in level order (ggdist: reversed); a group with a single value has no
-  cloud (ggdist: a spike). `histogram`'s density curve (`geom_density()`, nrd0, not trimmed) was left as is.
+  cloud (ggdist: a spike). The opaque outline was raised again by a review (2026-12-03, "Alpha = 0 no longer
+  hides the clouds"): kept (user's decision), Alpha being enabled only with `groupTwo` to see overlapped clouds
+  (not to hide them; it also sets the boxplots' fill), and a sharp outline keeping each shape readable. If ever
+  asked: a `GeomRibbon` child overriding `draw_panel` (not `draw_group`, whose params would be dropped) with
+  `data$colour <- scales::alpha(data$colour, data$alpha)` works on ggplot2 4.0.3 (prototype; 3.5.2 untested).
+  `histogram`'s density curve (`geom_density()`, nrd0, not trimmed) was left as is.
   An exact port (bounded density, normalisation, outline alpha: about 90 lines, pixel-identical in 25 of 31
   cases) was rejected as too heavy. The `slab_color` aesthetic/scale/guide went with it; the 14 snapshots
   were re-recorded. Frees `ggdist`, `distributional`, `numDeriv`, `quadprog` (about 5 MiB uncompressed):

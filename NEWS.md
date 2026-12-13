@@ -1,4 +1,4 @@
-# vijPlots 1.5.0 (2026-11-23)
+# vijPlots 1.5.0 (2026-12-13)
 
 * Pie Chart: option to combine the small categories into an "Other" category (automatically or below a given proportion), with its own label and color
 * Bar Plot: option to combine the small categories of the category axis and/or the group into an "Other" category (automatically or below a given proportion), with its own label and color

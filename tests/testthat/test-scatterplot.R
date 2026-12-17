@@ -307,3 +307,33 @@ test_that("scatterplot: the former keepNA option has no effect", {
     expect_equal(do.call(vijPlots::scatterplot, c(args, keepNA = TRUE))$plot$state,
                  do.call(vijPlots::scatterplot, c(args, keepNA = FALSE))$plot$state)
 })
+
+test_that("scatterplot: Smooth line on large data (approximate trace, no interval above 10,000 points per line)", {
+    run <- function(data, group = NULL)
+        do.call(vijPlots::scatterplot, list(data = data, xaxis = "x", yaxis = "y", group = group, labelVar = NULL,
+                                            ptSize = NULL, facet = NULL, regLine = TRUE, lineMethod = "loess", lineSE = TRUE))
+    smooth <- function(results) {
+        p <- renderedPlot(results)
+        p$layers[[which(vapply(p$layers, function(l) inherits(l$geom, "GeomSmooth"), logical(1)))]]$stat_params
+    }
+    warnings <- function(results) vapply(Filter(function(i) inherits(i, "Notice"), results$items), function(i) i$content, "")
+    data <- withr::with_seed(1, data.frame(x = stats::runif(10002), y = stats::rnorm(10002), g = factor(rep(c("a", "b"), 5001))))
+    # one line of 10,002 points: no interval, with a warning
+    results <- run(data)
+    expect_match(warnings(results), "not drawn for Smooth lines fitted on more than 10,000 points")
+    params <- smooth(results)
+    expect_false(params$se)
+    expect_equal(params$method.args$control$trace.hat, "approximate")
+    # two lines of 5,001 points: interval kept, approximate trace
+    results <- run(data, "g")
+    expect_length(warnings(results), 0)
+    params <- smooth(results)
+    expect_true(params$se)
+    expect_equal(params$method.args$control$trace.hat, "approximate")
+    # small data: unchanged
+    results <- run(data.frame(x = testData$Petal.Length, y = testData$Petal.Width))
+    expect_length(warnings(results), 0)
+    params <- smooth(results)
+    expect_true(params$se)
+    expect_length(params$method.args, 0)
+})

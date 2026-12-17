@@ -5768,6 +5768,12 @@ msgid ""
 "band instead."
 msgstr ""
 
+#: R/scatterplot.b.R
+msgid ""
+"The confidence interval is not drawn for Smooth lines fitted on more than "
+"10,000 points."
+msgstr ""
+
 #: R/principal.b.R
 msgid "The correlation matrix is nearly singular. Computations may not be accurate."
 msgstr ""

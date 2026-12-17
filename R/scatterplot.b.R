@@ -67,6 +67,10 @@ scatterplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             if (nrow(plotData) == 0)
                 return(FALSE)
 
+            if (self$options$regLine && self$options$lineMethod == "loess" && self$options$lineSE &&
+                private$.largestFit(plotData) > 10000)
+                vijWarningMessage(self, .("The confidence interval is not drawn for Smooth lines fitted on more than 10,000 points."))
+
             image <- self$results$plot
             image$setState(plotData)
         },
@@ -114,7 +118,12 @@ scatterplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             #### Regression line ####
 
             if (self$options$regLine) {
-                plot <- plot + ggplot2::geom_smooth(method = self$options$lineMethod, se = self$options$lineSE, formula = y ~ x,
+                loess <- self$options$lineMethod == "loess"
+                nFit <- if (loess) private$.largestFit(plotData) else 0
+                # Smooth line: approximate trace above 1000 points (same fit, the exact one is O(n^2)), no interval above 10,000
+                methodArgs <- if (nFit > 1000) list(control = stats::loess.control(trace.hat = "approximate")) else list()
+                plot <- plot + ggplot2::geom_smooth(method = self$options$lineMethod, se = self$options$lineSE && nFit <= 10000,
+                                                    formula = y ~ x, method.args = methodArgs,
                                                     linewidth = self$options$lineSize, show.legend = FALSE)
             }
 
@@ -209,6 +218,11 @@ scatterplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             vijDebugPlot(self, plot)
 
             return(plot)
+        },
+        # Largest number of points of one fitted line (one fit per group and facet)
+        .largestFit = function(plotData) {
+            by <- c(self$options$group, self$options$facet)
+            if (is.null(by)) nrow(plotData) else max(table(plotData[by], useNA = "ifany"))
         }
 
         )

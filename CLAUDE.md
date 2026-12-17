@@ -68,9 +68,8 @@ rebuilt. After the release commit, remind the user to create a git tag, prefixed
 (`v1.3.3`, `v1.4.0`): a plain lightweight tag, not an annotated one (user's choice, 2026-10-16 —
 `v1.3.3` itself is annotated, but don't redo it): `git tag vX.Y.Z <commit>` then
 `git push origin vX.Y.Z`. vijPlots 1.4.0 was released on 2026-11-08 (tag `v1.4.0`, commit
-`3058449`), 1.5.0 on 2026-12-13 (tag `v1.5.0`, commit `69a6515`). `DESCRIPTION` stays at `1.5.0` for
-now (user's decision, 2026-12-13); development of the next version needs it back to a 4-part version
-(e.g. `1.5.0.1`). Next feature planned: an "Overall" ("Ensemble") group of bars in `barplot`.
+`3058449`), 1.5.0 on 2026-12-13 (tag `v1.5.0`, commit `69a6515`). Development of 1.5.1 started
+on 2026-12-17 (commit `b2b7ce5`): `DESCRIPTION` at `1.5.1.0`, `0000.yaml` at `1.5.1`. Next feature planned: an "Overall" ("Ensemble") group of bars in `barplot`.
 
 Testing (testthat edition 3, run from the package root after `devtools::load_all(".")`):
 
@@ -243,6 +242,43 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   on the Image — checked 2026-10-13). An audit suggesting to switch them to `requiresData: true`
   + reading `self$data` in `.plot()` is a file-size vs redraw-time trade-off already decided, not
   a defect — don't "fix" it.
+- **jamovi drops results messages above 4 MiB** (found 2026-12-17): its server's nanomsg socket has
+  `RCVMAXSIZE = 4 * 1024 * 1024` (`server/jamovi/server/engine.py`, jamovi 28 and 2.7.41), and the results
+  message carries the compressed state (`memCompress(saveRDS(state))`, jmvcore only *prints* a warning
+  above 500 KB). A larger message is silently dropped: the analysis stays "running" forever, no error.
+  Seen with `qqplot` at 300,000 rows: 3.5 MB state without band (shown in 2-3 s), 8.8 MB with a Pointwise
+  band (never shown); R side run + render take 3.5 s with jamovi's own R. Full-precision doubles don't
+  compress (about 500,000 of them fill 4 MiB), data with few decimals do: at 300,000 rows, `histogram` 2.1
+  -> 0.7 MB, `scatterplot` 4.7 -> 1.7 MB (full precision -> 2 decimals), but `qqplot` with a band 8.5 -> 6.8
+  MB, as its theoretical quantiles and band are computed doubles. The user's tests at 300,000 rows
+  (`barplot`, `histogram`, `scatterplot`, `barchart` with points, `raincloud`) all displayed in 1-2 s:
+  `qqplot` hits the limit first; the raw-row analyses only with large full-precision variables.
+  **Fixed in `qqplot` (2026-12-17, 1.5.1):** above 10,000 observations in all (snapshots and smaller
+  documents unchanged), `.qqData()` calls `private$.roundToRange()`, which rounds the points' and band's
+  `x`/`y`/`lower`/`upper` to 1/10,000 of each column's range (`r[1] + round((x - r[1]) / step) * step` on
+  finite values, KS's `±Inf` kept; `signif()` would wreck a narrow range like 12340-12350): every row kept,
+  shift <= 1/20,000 of the range, rendering unchanged. Ranges are taken over all groups, so above the
+  threshold a group is no longer bit-identical to its plot alone (the per-group test uses iris, far below).
+  Along with it, the per-group `rbind()` uses `unname()`: a named list gave character row names (`a.1`...),
+  0.9 MB at 300,000 rows. Measured: 300,000 rows 6.1-6.5 -> 0.23-0.28 MB (Pointwise, KS, detrended ELL), 2
+  groups 7.9 -> 0.41 MB, 1,000,000 rows and 3 groups 21.6 -> 0.71 MB. Rejected: thinning points and band to
+  one row per cell of a 2000-cell grid (8.8 -> 0.15 MB, but gaps if zoomed).
+  Dropping the bands above a threshold instead was considered: not a substitute (without band the state is
+  still 3.5 MB at 300,000), and the user found the bands still visible in the tails at 100,000 (qqplotr,
+  detrended plot, 2026-12-17), so they keep a meaning at that size.
+- **`scatterplot`'s "Smooth" line (`lineMethod: loess`) doesn't scale** (found 2026-12-17, user's test at
+  300,000 rows: no plot). Not the state: `geom_smooth(method = "loess")` runs in `.plot()`, on every render.
+  `loess.control(trace.hat = "exact")`, R's default, is O(n²) (se = FALSE: 16 s at 50,000 rows); with
+  `"approximate"` (R's docs recommend it above about 1000 points) the fit is identical (diff 0) and takes
+  0.3 s at 300,000. The confidence interval (`lineSE`, TRUE by default) stays O(n²) (6.9 s at 30,000) and
+  fails above about 40,000 rows ("workspace required ... too large", ggplot2 then drops the whole layer
+  with a warning). ggplot2's own `method = "auto"` switches to `mgcv::gam()` above 1000 rows for that reason.
+  **Fixed (2026-12-17, 1.5.1):** counted per fitted line (`private$.largestFit()`: largest group × facet
+  cell, `useNA = "ifany"`), `method.args = list(control = stats::loess.control(trace.hat = "approximate"))`
+  above 1000 points (`list()` below: snapshots unchanged; the interval moves by about 1e-5), and no interval
+  above 10,000 points (0.8 s per render there with the approximate trace), with a warning from `.run()`
+  rather than an error (user's decision: an error would drop the whole scatterplot for an interval as thin
+  as the line at that size). `lm` and its interval are instant at 300,000 rows: no limit.
 - **Keep the `jmvcore::select()` at the start of `.run()`** (checked 2026-11-28, jmvcore 28.3). In
   jamovi, `self$data` holds only `self$options$varsRequired`: the variables of *every*
   Variable/Variables option, including those of an inactive mode. So the `select()` does nothing
@@ -604,7 +640,7 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   what it says. On 2026-11-27, 0.3.1 (2025-05-30) carried "issues need fixing before 2026-12-11": one test of
   `weave_factors()` (unused by vijPlots) failed on R-devel only, with an issue (teunbrand/ggh4x#223) and a
   PR (#225) opened by the maintainer. On 2026-12-13, still 0.3.1, not archived, deadline moved to "before
-  2027-01-09". Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
+  2027-01-09" (unchanged on 2026-12-17). Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
   4.5/4.6). If it gets archived, a new build no longer finds it on CRAN: install it from the CRAN archive or
   GitHub, or replace `mosaic`'s `facetted_pos_scales()`. An untested idea: offset each facet's coordinates
   (facet k in [k, k+1]) so the free limits differ, then a `breaks` function finds the facet's centres from

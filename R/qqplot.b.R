@@ -436,22 +436,43 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         # Points, reference line and band of each group (in .GROUP; params: one set, or one per level when byGroup), seed 42 for each group's random draws
         .qqData = function(smp, group, distName, params, byGroup, type, detrend, identity, bandType) {
             if (is.null(group))
-                return(withr::with_seed(42, private$.qqGroup(smp, distName, params, type, detrend, identity, bandType)))
-            parts <- list()
-            for (level in levels(group)) {
-                inGroup <- group == level
-                if (!any(inGroup))
-                    next
-                part <- withr::with_seed(42, private$.qqGroup(smp[inGroup], distName, if (byGroup) params[[level]] else params,
-                                                               type, detrend, identity, bandType))
-                for (k in names(part))
-                    if (!is.null(part[[k]]))
-                        part[[k]]$.GROUP <- factor(level, levels = levels(group))
-                parts[[level]] <- part
+                qq <- withr::with_seed(42, private$.qqGroup(smp, distName, params, type, detrend, identity, bandType))
+            else {
+                parts <- list()
+                for (level in levels(group)) {
+                    inGroup <- group == level
+                    if (!any(inGroup))
+                        next
+                    part <- withr::with_seed(42, private$.qqGroup(smp[inGroup], distName, if (byGroup) params[[level]] else params,
+                                                                   type, detrend, identity, bandType))
+                    for (k in names(part))
+                        if (!is.null(part[[k]]))
+                            part[[k]]$.GROUP <- factor(level, levels = levels(group))
+                    parts[[level]] <- part
+                }
+                qq <- list(points = do.call(rbind, unname(lapply(parts, `[[`, "points"))),
+                           line = do.call(rbind, unname(lapply(parts, `[[`, "line"))),
+                           band = do.call(rbind, unname(lapply(parts, `[[`, "band"))))
             }
-            list(points = do.call(rbind, lapply(parts, `[[`, "points")),
-                 line = do.call(rbind, lapply(parts, `[[`, "line")),
-                 band = do.call(rbind, lapply(parts, `[[`, "band")))
+            # Large data: values rounded so that the state stays below jamovi's 4 MiB message limit
+            if (length(smp) > 10000)
+                qq <- private$.roundToRange(qq)
+            qq
+        },
+        # Rounds the points and band to 1/steps of each column's range (finite values only)
+        .roundToRange = function(qq, steps = 10000) {
+            for (k in c("points", "band"))
+                for (col in c("x", "y", "lower", "upper")) {
+                    v <- qq[[k]][[col]]
+                    ok <- is.finite(v)
+                    if (!any(ok))
+                        next
+                    r <- range(v[ok])
+                    step <- diff(r) / steps
+                    if (step > 0)
+                        qq[[k]][[col]][ok] <- r[1] + round((v[ok] - r[1]) / step) * step
+                }
+            qq
         },
         # Adapted from qqplotr 0.0.7 (A. Almeida, A. Loy, H. Hofmann; GPL-3), ELL band from qqconf
         .qqGroup = function(smp, distName, params, type, detrend, identity, bandType, B = 1000, conf = 0.95) {

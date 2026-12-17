@@ -374,3 +374,28 @@ test_that("qqplot: the simulated bands are limited to 10,000 observations per gr
     expect_equal(nrow(run(group = NULL, methodQQ = "pointwise")$plot$state$qq$band), 10006)
     expect_equal(nrow(run(group = NULL, type = "PP", methodPP = "ell")$plot$state$qq$band), 10006)
 })
+
+test_that("qqplot: above 10,000 observations, points and band are rounded to 1/10,000 of their range", {
+    x <- withr::with_seed(1, stats::rnorm(10001, mean = 12345))
+    run <- function(x, group = NULL) do.call(vijPlots::qqplot, list(data = data.frame(x = x, g = factor(rep(c("a", "b"), length.out = length(x)))),
+                                                                    dep = "x", group = group, band = TRUE, methodQQ = "ks"))$plot$state$qq
+    onGrid <- function(v) {
+        v <- v[is.finite(v)]
+        u <- (v - min(v)) / (diff(range(v)) / 10000)
+        max(abs(u - round(u)))
+    }
+    for (group in list(NULL, "g")) {
+        qq <- run(x, group)
+        for (k in c("points", "band"))
+            for (col in intersect(names(qq[[k]]), c("x", "y", "lower", "upper")))
+                expect_lt(onGrid(qq[[k]][[col]]), 1e-6)
+        # observed values move by half a step at most
+        expect_lte(max(abs(sort(qq$points$y) - sort(x))), diff(range(x)) / 20000 * (1 + 1e-9))
+        # the KS band's infinite bounds stay infinite
+        expect_true(any(is.infinite(qq$band$lower)))
+        expect_true(any(is.infinite(qq$band$upper)))
+        expect_identical(attr(qq$points, "row.names"), seq_len(10001))
+    }
+    # not rounded up to 10,000 observations
+    expect_identical(run(x[1:10000])$points$y, sort(x[1:10000]))
+})

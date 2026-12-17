@@ -362,3 +362,15 @@ test_that("qqplot: infinite values are treated as missing", {
     run <- function(data) vijPlots::qqplot(data = data, dep = "Sepal.Length", group = "Species", band = TRUE)
     expect_identical(run(dataInf)$plot$state, run(dataNA)$plot$state)
 })
+
+test_that("qqplot: the simulated bands are limited to 10,000 observations per group", {
+    data <- data.frame(x = withr::with_seed(1, stats::rnorm(10006)), g = factor(rep(c("a", "b"), c(10001, 5))))
+    run <- function(...) vijPlots::qqplot(data = data, dep = "x", band = TRUE, ...)
+    expect_error(run(group = NULL, methodQQ = "boot"), "The Bootstrap band is limited to 10,000 observations per group. Use the Pointwise or ELL")
+    expect_error(run(group = NULL, methodQQ = "ts"), "The Tail-Sensitive band is limited")
+    expect_error(run(group = NULL, type = "PP", methodPP = "boot"), "Use the ELL band instead")
+    expect_error(run(group = "g", methodQQ = "ts"), "The Tail-Sensitive band is limited")
+    # the other bands have no limit
+    expect_equal(nrow(run(group = NULL, methodQQ = "pointwise")$plot$state$qq$band), 10006)
+    expect_equal(nrow(run(group = NULL, type = "PP", methodPP = "ell")$plot$state$qq$band), 10006)
+})

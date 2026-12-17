@@ -84,6 +84,17 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     vijErrorMessage(self, jmvcore::format(.("The variance of the variable is equal to zero in group {group}."), group = level))
             }
 
+            # Simulated bands (n x 1000 draws): at most 10,000 observations per group
+            simBand <- self$options$band && ((self$options$type == "QQ" && self$options$methodQQ %in% c("boot", "ts")) ||
+                                             (self$options$type == "PP" && self$options$methodPP == "boot"))
+            if (simBand && (if (is.null(groupVar)) nrow(data) else max(table(data[[groupVar]]))) > 10000) {
+                if (self$options$type == "QQ")
+                    vijErrorMessage(self, jmvcore::format(.("The {band} band is limited to 10,000 observations per group. Use the Pointwise or ELL band instead."),
+                                                          band = if (self$options$methodQQ == "ts") "Tail-Sensitive" else "Bootstrap"))
+                else
+                    vijErrorMessage(self, .("The Bootstrap band is limited to 10,000 observations per group. Use the ELL band instead."))
+            }
+
             if (standardizeByGroup)
                 data[[depVar]] <- stats::ave(data[[depVar]], data[[groupVar]], FUN = function(x) (x - mean(x)) / stats::sd(x))
             else if (self$options$standardize)
@@ -484,15 +495,13 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     } else if (bandType == "ts") { # Tail-sensitive (Normal distribution only)
                         center <- function(x) robustbase::s_Qn(x, mu.too = TRUE)[[1]]
                         scale <- function(x) robustbase::Qn(x, finite.corr = FALSE)
-                        sim <- NULL
-                        for (i in 1:B)
-                            sim <- cbind(sim, sort(stats::rnorm(n)))
+                        sim <- matrix(apply(matrix(stats::rnorm(n * B), n, B), 2, sort), n, B)
                         sim <- sweep(sweep(sim, 2, apply(sim, 2, center), FUN = "-"), 2, apply(sim, 2, scale), FUN = "/")
                         sim <- t(apply(sim, 1, stats::pnorm))
-                        pValue <- matrix(NA, nrow = n, ncol = B)
+                        pValue <- matrix(NA_real_, nrow = n, ncol = B)
                         for (i in 1:n) {
                             tmp <- stats::pbeta(sim[i, ], shape1 = i, shape2 = n + 1 - i)
-                            pValue[i, ] <- apply(cbind(tmp, 1 - tmp), 1, min)
+                            pValue[i, ] <- pmin(tmp, 1 - tmp)
                         }
                         critical <- stats::quantile(apply(pValue, 2, min), prob = 1 - conf)
                         upper <- stats::qnorm(stats::qbeta(1 - critical, 1:n, n + 1 - (1:n))) * scale(smp) + center(smp)
@@ -558,20 +567,21 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 <li><strong><em>Pointwise</em></strong> constructs pointwise confidence bands based on Normal confidence intervals;</li>
 <li><strong><em>Bootstrap</em></strong> creates pointwise confidence bands based on a parametric bootstrap;</li>
 <li><strong><em>Kolmogorov-Smirnov</em></strong> band is based on the Kolmogorov-Smirnov test;</li>
-<li><strong><em>Tail-Sensitive</em></strong> constructs a tail-sensitive confidence bands but is only valid for Normal Q-Q plots;</li>
+<li><strong><em>Tail-Sensitive</em></strong> constructs a tail-sensitive confidence band but is only valid for Normal Q-Q plots;</li>
 <li><strong><em>Equal Local Levels (ELL)</em></strong> constructs simultaneous bands using the equal local levels.</li>
 </ul>
 <p>P-P plots only support "ELL" and "Bootstrap" methods.</p>
-<p><strong>Detrended plot:</strong> The objects are <em>detrended</em> according to the reference line. This procedure may help reducing visual bias caused by the orthogonal distances from the points to the reference line.</p>
+<p>Above about 1,000 observations, the Bootstrap band is practically the same as the Pointwise band. The Bootstrap and Tail-Sensitive bands are limited to 10,000 observations per group.</p>
+<p><strong>Detrended plot:</strong> The objects are <em>detrended</em> according to the reference line. This procedure may help reduce visual bias caused by the orthogonal distances from the points to the reference line.</p>
 <p><strong>Parameter values:</strong> The distribution parameters can be estimated from data using:</p>
 <ul>
-<li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum and maximum for "uniform") : it should work with all distributions but "t";</li>
-<li><strong>Method of Moments</strong> for moment based parameters : it should work with "normal", "log-normal", "Beta", "Exponential", "Gamma", "Logistic" and "Uniform" distributions;</li>
+<li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum and maximum for "uniform"): it should work with all distributions but "t";</li>
+<li><strong>Method of Moments</strong> for moment based parameters: it should work with "Normal", "Log-normal", "Beta", "Exponential", "Gamma", "Logistic" and "Uniform" distributions;</li>
 </ul>
 <p>or entered by user:</p>
 <ul>
 <li><strong>Parameter 1:</strong> mean (Normal), meanlog (Log-normal), shape1 (Beta), location (Cauchy, Logistic), df (Chi-squared, Student), df1 (F), rate (Exponential), shape (Gamma, Weibull) and min (Uniform);</li>
-<li><strong>Parameter 2:</strong> sd (normal), sdlog (Log-normal), shape2 (Beta), scale (Cauchy, Logistic), df2 (F), rate (Gamma), scale (Weibull) and max (Uniform).</li>
+<li><strong>Parameter 2:</strong> sd (Normal), sdlog (Log-normal), shape2 (Beta), scale (Cauchy, Logistic), df2 (F), rate (Gamma), scale (Weibull) and max (Uniform).</li>
 </ul>
 <p><strong>Grouping variable:</strong> The data are standardized and the parameters estimated within each group; parameter values entered by the user are common to all groups.</p>')
             vijHelpMessage(self, helpMsg)

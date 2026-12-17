@@ -68,7 +68,9 @@ rebuilt. After the release commit, remind the user to create a git tag, prefixed
 (`v1.3.3`, `v1.4.0`): a plain lightweight tag, not an annotated one (user's choice, 2026-10-16 —
 `v1.3.3` itself is annotated, but don't redo it): `git tag vX.Y.Z <commit>` then
 `git push origin vX.Y.Z`. vijPlots 1.4.0 was released on 2026-11-08 (tag `v1.4.0`, commit
-`3058449`); development of 1.5 needs `DESCRIPTION` back to a 4-part version (e.g. `1.4.0.1`).
+`3058449`), 1.5.0 on 2026-12-13 (tag `v1.5.0`, commit `69a6515`). `DESCRIPTION` stays at `1.5.0` for
+now (user's decision, 2026-12-13); development of the next version needs it back to a 4-part version
+(e.g. `1.5.0.1`). Next feature planned: an "Overall" ("Ensemble") group of bars in `barplot`.
 
 Testing (testthat edition 3, run from the package root after `devtools::load_all(".")`):
 
@@ -696,6 +698,23 @@ the "ts" band followed each group (it always uses the sample's robust centre/sca
 - `MASS::fitdistr()`'s MLE (logistic, Weibull, gamma) raises "NaNs produced" warnings while `optim()`
   explores invalid values, more often on small groups (pre-existing; whether jamovi shows them not
   checked), avoided in the tests.
+- **Audit of 2026-12-14 (1.5.0): simulated bands.** The tail-sensitive band (code taken from qqplotr) grew
+  `sim` with `cbind()` in a loop and took `min` row by row with `apply()`: now one `rnorm(n * B)` draw
+  (same stream, identical values under the seed) and `pmin()`. 30 s -> about 18 s at n = 10,000; what's
+  left is mostly the 1000 `Qn()` calls. Memory still grows with n × 1000 (about 460 MB at n = 10,000), so
+  the Bootstrap (Q-Q and P-P) and Tail-sensitive bands are refused above **10,000 observations per group**
+  (user's decision, 2026-12-17; old documents above that now show an error). 1000 was considered:
+  statistically sound (above it, Bootstrap gives the same band as Pointwise, the gaps being Monte Carlo
+  noise of B = 1000), but it would break old documents that took 1-18 s. Limiting these bands doesn't
+  shrink the state: it holds n points and n band rows whatever the method (about 370 KB compressed at
+  n = 10,000 with any band). Thinning the stored band (about 500 rows, smooth) was mentioned, not done.
+  `private$.checkpoint()` was not added: `.qqData()` also runs from `.plot()` (old states), where a
+  restart is untested, and it would only help between groups. States saved by vijPlots <= 1.4.1 and
+  recomputed in `.plot()` are not checked against the limit. A fallback with a warning instead of the error
+  was considered and declined (user's decision, 2026-12-17): the exact order-statistic band (`qFunc(qbeta(...,
+  i, n + 1 - i))`, what the bootstrap estimates, qqconf's "pointwise") would be a new method under the
+  Bootstrap name; falling back to existing bands (Q-Q Bootstrap -> Pointwise, Tail-sensitive -> ELL, P-P
+  Bootstrap -> ELL, simultaneous so wider) would draw a band the user didn't choose. The error asks them to.
 
 ### Avoid `do.call()`
 
@@ -891,6 +910,20 @@ denominator includes the missing values' weights when they are kept, like the sl
 - Tests: `test-utilsData.R` (`vijLumpLevels()`), and the "lump" tests at the end of
   `test-piechart.R`/`test-barplot.R` (state, table, "Other" color read from `layer_data()`, one
   snapshot each).
+
+### Planned after 1.5.0: "Overall" ("Ensemble") bars in `barplot` (discussed 2026-12-13, not decided)
+
+The margin of a crosstab, as a level added to the variable the percentages are computed within
+(`percentWithin`, the "outer" of `.tableBlocks()`): within groups, an extra group (one more bar per
+category, a legend entry); within categories, an extra category (a last cluster, or a last 100% stacked
+bar). Percent mode with a group only (in counts the Overall bar is the sum of the others; without a group,
+a 100% bar). Sketch: in `.run()`, after `dplyr::count()`, add rows summing `.COUNTS` over the outer
+variable (per facet); `ggstats::StatProp`'s `by` then gives the right %. Points to decide: stacked with
+"% within groups" (disable?); level order "Other", "(Missing)", "Overall" (`fct_na_value_to_level()` in
+`.plot()` puts NA last); its colour (`vijColorScale(lastColor =)` handles one special level, already used
+by "Other"); a dashed separator before an Overall category (`geom_vline(xintercept = n - 0.5)`);
+frequency table unchanged or with an Overall block; translated label in `.run()` (saved in the `.omv`,
+like "Other") or editable. Cost about 30-40 lines plus YAML and tests; `mrcrosstabs` could follow.
 
 ### Appearance options (findings of 2026-10-29 to 2026-11-21)
 

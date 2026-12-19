@@ -31,6 +31,25 @@ The same warning showed up when running the tests, from the `jmvcore` installed 
 It disappeared once that library was updated to `jmvcore` 28.3 (2026-10-26): `test-likertplot.R` now
 runs with 0 warnings. So if it comes back in the tests, first check `packageVersion("jmvcore")`.
 
+**jamovi 29 (pre-release 29.0.0.0, jmvtools 29.0; checked 2026-12-19).** `/Applications/_Applications/jamovi.app`
+(the `jamovi_home` option) is now jamovi 29, `jamovi 28.app` is 28.21. R 4.6.2 (28: 4.6.0), ggplot2 4.0.5
+(4.0.3), S7 1.0.1, rlang 1.3.0, still jmvcore "28.3" (another build). vijPlots 1.5.1.0 works there without
+any code change: built in a temporary copy, 1648 tests passed with jamovi 29's R, 0 warnings, the 284 visual
+snapshots unchanged, generated `R/*.h.R`/`inst/` identical. In the interface, only `barplot`'s panel
+was opened (no plot drawn).
+- **A jamovi 28 `.jmo` doesn't work on 29, nor the reverse:** jamovi marks a module "incompatible" when its
+  `rVersion` differs (exact match, `4.6.0-arm64` vs `4.6.2-arm64`). One `.jmo` per version is needed, and
+  both get the same default name: use `--jmo` (see "Building and testing for jamovi 2.7") to keep both.
+- **jamovi 29's `jmv` ships about 60 packages fewer** (`ggstats`, `forcats`, `hms`, `ca`, `patchwork`,
+  `Hmisc`, `gridExtra`...). The compiler knows it and bundles `forcats`, `ggstats`, `hms`, `patchwork` with
+  vijPlots (and will bundle `ca` with vijMulti, which declares it). The `.jmo` still shrinks, 11.2 -> 7.9 MB:
+  haven 2.6.0 no longer pulls in `readr`/`vroom`/`tzdb`/`bit64`/`bit`/`clipr`.
+- **`jmvtools::install()` fails with "spawn node ENOENT"** (jmvtools 29.0 bug: its `esbuild-wasm` starts
+  `node` by name, and the one bundled in the `node` package isn't in the PATH; `prepare()` is fine). Run first:
+  `Sys.setenv(PATH = paste(dirname(node:::node()), Sys.getenv("PATH"), sep = ":"))`.
+- Visual snapshots with jamovi's R: `vdiffr` from the local library segfaults (linked to the system's R);
+  use a copy whose `libR.dylib` path is changed with `install_name_tool`.
+
 ## Working style
 
 Never start or propose a parallel session or a git worktree for vijPlots work (user's rule,
@@ -137,7 +156,39 @@ jamovi's first implementation (commit `f1db386`, 2026-11-28, after 28.19) won't 
 `category: plots`). Harmless, the two icons being identical; recheck when jamovi releases it. Checked on the 1.5.0 `.jmo` (2026-12-13, jmvtools 28.4): the compiler
 keeps the `menuIcons` key in the module's `jamovi.yaml`, but doesn't copy `icons/vijPlots.svg` into the
 `.jmo` (no SVG in it). Harmless for now; once jamovi uses module icons, rebuild with a jmvtools that
-bundles the file and check the `.jmo` holds it.
+bundles the file and check the `.jmo` holds it. **Done with jmvtools 29.0 (2026-12-19):** the `.jmo` holds
+`icons/vijPlots.svg`. In jamovi 29.0.0.0 the Plots tab passes module icons too, but the bundled
+`[data-name=vijplots]` rule is still there (same specificity, later in the CSS), so jamovi's own copy is shown.
+
+### Help pages (jamovi 29, undocumented; read from its code and tried 2026-12-19)
+
+jamovi 29's "?" panel shows Markdown files shipped by the modules, third-party ones included. Nothing to
+declare in the YAML: put them in `jamovi/docs/`, jmvtools 29.0 copies the folder to `docs/` in the `.jmo`
+(older jamovi versions have no such panel). Tried with trial pages in a copy of vijPlots.
+- **Files:** `index.md` (the module's "Overview"; without it the module is listed under "No help yet", though
+  an analysis' own page still shows when it is selected) and `<analysis>.md`, name in lower case. Other pages
+  (jmv: `topics/*.md`) are reached by relative links only. The list is built from the analyses (translated
+  titles and `menuGroup`s, `hidden: true` ones left out); one without a page is listed too, and gives "No help
+  is available for this analysis yet".
+- **Panel:** follows the selected analysis (target button); opened from the list, a page has a "Run ..." button.
+  The search only looks at titles, not at the pages' text.
+- **Content:** the first `#` heading becomes the panel's title. Headings to `####`, lists, tables, code, bold, quotes,
+  KaTeX maths (`$...$`, `$$...$$`: a literal `$` may need `\$`). **No images** (tag removed, and the server only
+  serves `.md`), no HTML styling. External links open in the browser; `#anchor` links do nothing, nor can a
+  page link to another module's.
+- **Prefer lists to tables:** the panel is narrow (about 320 px), and a long text column squeezes the first one,
+  cut in mid-word ("Grou/ped").
+- **One language only:** no per-language version, jmv's pages are in English whatever the interface.
+- **jmv's outline**, to follow: Overview, When to use it, (Assumptions), Options, Results, Example (bundled data set),
+  References; 4-10 KB a page.
+- **vijPlots' pages (2026-12-19):** `index.md`, the 15 visible analyses, and `topics/appearance.md` (facets, axes,
+  legend, titles, palettes: described once, linked from every page). Not written for the legacy analyses. An
+  option renamed, added or changed means updating its page, and figures in the "Example" sections come from
+  real outputs on the bundled data sets: recompute them if those change.
+- **Trying without touching the installed jamovi:** its server runs alone, in a browser: from `Contents/MacOS`, export
+  `Resources/env.conf`'s variables and a temporary `HOME`, unzip the `.jmo` into
+  `$HOME/Library/Application Support/jamovi/modules/`, run `./python -u -m jamovi.server 41555`, and open the URL
+  with `access_key` it prints.
 
 ### Shared utilities (`R/utils.R`, `R/utilsPlots.R`)
 
@@ -279,6 +330,12 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   above 10,000 points (0.8 s per render there with the approximate trace), with a warning from `.run()`
   rather than an error (user's decision: an error would drop the whole scatterplot for an interval as thin
   as the line at that size). `lm` and its interval are instant at 300,000 rows: no limit.
+  **Switching to `mgcv::gam()` above a threshold, as ggplot2's `method = NULL` does, rejected (user's
+  decision, 2026-12-17):** a different curve (loess's span 0.75 flattens what gam follows: up to 0.7 noise
+  SD apart on a sine, 2.2 mpg on `mpg` × 50), so the shape would jump at the threshold and change existing
+  documents; 3.7 s per render at 300,000 (with interval); fails on a group with < 10 distinct x ("insufficient
+  unique values to support 10 knots"). mgcv ships with jamovi's R (28 and 2.7.41). A user-chosen "GAM"
+  method was mentioned, not done.
 - **Keep the `jmvcore::select()` at the start of `.run()`** (checked 2026-11-28, jmvcore 28.3). In
   jamovi, `self$data` holds only `self$options$varsRequired`: the variables of *every*
   Variable/Variables option, including those of an inactive mode. So the `select()` does nothing
@@ -640,7 +697,7 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   what it says. On 2026-11-27, 0.3.1 (2025-05-30) carried "issues need fixing before 2026-12-11": one test of
   `weave_factors()` (unused by vijPlots) failed on R-devel only, with an issue (teunbrand/ggh4x#223) and a
   PR (#225) opened by the maintainer. On 2026-12-13, still 0.3.1, not archived, deadline moved to "before
-  2027-01-09" (unchanged on 2026-12-17). Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
+  2027-01-09" (unchanged on 2026-12-19). Released `.jmo`s are unaffected (they bundle ggh4x, and jamovi runs R
   4.5/4.6). If it gets archived, a new build no longer finds it on CRAN: install it from the CRAN archive or
   GitHub, or replace `mosaic`'s `facetted_pos_scales()`. An untested idea: offset each facet's coordinates
   (facet k in [k, k+1]) so the free limits differ, then a `breaks` function finds the facet's centres from
@@ -675,7 +732,8 @@ MiB (`haven`, `readr`, `vroom`, `tzdb`), needed unconditionally by `ggstats::ggl
   `data/` for jamovi, and installed by `R CMD INSTALL`, run without `--no-data`, into `R/vijPlots/data/`:
   every module with datasets, `jmv` included), and `--no-data` is ignored for dependencies installed
   as binaries (macOS/Windows), so `opdisDownsampling/data/` (3.5 MB) ships too. Reported by the user
-  to jamovi (2026-11), no fix yet (probably known, not trivial to fix). The compiler also copies the whole
+  to jamovi (2026-11), **fixed in jmvtools 29.0** (2026-12-19: no `data/` under `R/` in the `.jmo`, and
+  dependencies' `data/`, `help/`, `html/`, `doc/` are stripped). The compiler also copies the whole
   `build/R*-arm64-macos` folder into the module: delete it before rebuilding after dropping an Import,
   or the old packages stay in the `.jmo`.
 

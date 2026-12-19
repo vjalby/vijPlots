@@ -1,5 +1,6 @@
-# vijPlots 1.5.1 (2026-12-17)
+# vijPlots 1.5.1 (2026-12-19)
 
+* Help pages for all the analyses, shown in the help panel of jamovi 29
 * Q-Q & P-P Plots: faster tail-sensitive band
 * Q-Q & P-P Plots: the Bootstrap and Tail-sensitive bands are limited to 10,000 observations per group (they could run out of memory on large variables); the Pointwise, Kolmogorov-Smirnov and ELL bands have no limit
 * Q-Q & P-P Plots: large variables (above about 150,000 observations with a confidence band) no longer leave jamovi calculating forever

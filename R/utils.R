@@ -291,6 +291,9 @@ vijTitleAndLabelFormat = function(options, showLegend = TRUE) {
 }
 
 vijHelpMessage = function(self, htmlText) {
+    # jamovi 29+ (jmv 29+) has a help panel
+    if (tryCatch(utils::packageVersion("jmv") >= "29", error = function(e) FALSE))
+        return()
     # Hide other results
     for (resName in names(self$results)) {
         aResult <- get0(resName, self$results)

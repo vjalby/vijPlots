@@ -861,7 +861,7 @@ mrcrosstabsBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 weightsSupport = 'auto')
         }))
 
-#' Crosstab
+#' Multiple Response Crosstab
 #'
 #' 
 #' @param data .

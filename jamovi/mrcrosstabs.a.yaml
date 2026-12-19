@@ -1,6 +1,7 @@
 ---
 name:  mrcrosstabs
-title: Crosstab
+title: Multiple Response Crosstab
+menuTitle: Crosstab
 category: plots
 menuGroup: vijPlots
 menuSubgroup: Multiple Response

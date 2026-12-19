@@ -44,6 +44,34 @@ analyses:
     menuTitle: Raincloud Plot
     menuSubgroup: Continuous
     category: plots
+  - title: Scatter Plot
+    name: scatterplot
+    ns: vijPlots
+    menuGroup: vijPlots
+    menuTitle: Scatter Plot
+    menuSubgroup: Continuous
+    category: plots
+  - title: Error Bar Chart
+    name: barchart
+    ns: vijPlots
+    category: plots
+    menuGroup: vijPlots
+    menuTitle: Error Bar Chart
+    menuSubgroup: Continuous
+  - title: Lollipop Plot
+    name: lollipop
+    ns: vijPlots
+    menuGroup: vijPlots
+    menuTitle: Lollipop Plot
+    menuSubgroup: Continuous
+    category: plots
+  - title: Q-Q & P-P Plots
+    name: qqplot
+    ns: vijPlots
+    menuGroup: vijPlots
+    menuTitle: Q-Q & P-P Plots
+    menuSubgroup: Continuous
+    category: plots
   - title: Bar Plot
     name: barplot
     ns: vijPlots
@@ -72,40 +100,19 @@ analyses:
     menuTitle: Likert Plot
     menuSubgroup: Categorical
     category: plots
-  - title: Frequencies
+  - title: Multiple Response Frequencies
     name: mrfrequencies
     ns: vijPlots
     menuGroup: vijPlots
     menuTitle: Frequencies
     menuSubgroup: Multiple Response
     category: plots
-  - title: Crosstab
+  - title: Multiple Response Crosstab
     name: mrcrosstabs
     ns: vijPlots
     menuGroup: vijPlots
     menuTitle: Crosstab
     menuSubgroup: Multiple Response
-    category: plots
-  - title: Scatter Plot
-    name: scatterplot
-    ns: vijPlots
-    menuGroup: vijPlots
-    menuTitle: Scatter Plot
-    menuSubgroup: Continuous
-    category: plots
-  - title: Error Bar Chart
-    name: barchart
-    ns: vijPlots
-    category: plots
-    menuGroup: vijPlots
-    menuTitle: Error Bar Chart
-    menuSubgroup: Continuous
-  - title: Lollipop Plot
-    name: lollipop
-    ns: vijPlots
-    menuGroup: vijPlots
-    menuTitle: Lollipop Plot
-    menuSubgroup: Continuous
     category: plots
   - title: Line Chart
     name: linechart
@@ -120,13 +127,6 @@ analyses:
     menuGroup: vijPlots
     menuTitle: Area Chart
     menuSubgroup: Time Series
-    category: plots
-  - title: Q-Q & P-P Plots
-    name: qqplot
-    ns: vijPlots
-    menuGroup: vijPlots
-    menuTitle: Q-Q & P-P Plots
-    menuSubgroup: Continuous
     category: plots
   - title: Principal Component Analysis
     name: principal

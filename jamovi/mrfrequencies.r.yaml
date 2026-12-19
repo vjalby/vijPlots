@@ -8,8 +8,6 @@ items:
       title: Frequencies
       type: Table
 #      rows:  (resps)
-      notes:
-        'noc': ''
       columns:
         - name: var
           title: 'Options'

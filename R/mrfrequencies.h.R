@@ -677,8 +677,6 @@ mrfrequenciesResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Cla
                 options=options,
                 name="responses",
                 title="Frequencies",
-                notes=list(
-                    `noc`=""),
                 columns=list(
                     list(
                         `name`="var", 
@@ -793,7 +791,7 @@ mrfrequenciesBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 weightsSupport = 'auto')
         }))
 
-#' Frequencies
+#' Multiple Response Frequencies
 #'
 #' 
 #' @param data .

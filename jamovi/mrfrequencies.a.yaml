@@ -1,6 +1,7 @@
 ---
 name:  mrfrequencies
-title: Frequencies
+title: Multiple Response Frequencies
+menuTitle: Frequencies
 category: plots
 menuGroup: vijPlots
 menuSubgroup: Multiple Response

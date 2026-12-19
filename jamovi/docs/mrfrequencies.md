@@ -1,4 +1,4 @@
-# Frequencies (Multiple Response)
+# Multiple Response Frequencies
 
 ## Overview
 

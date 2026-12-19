@@ -5,37 +5,49 @@ them can be customised: colors, labels, axes, titles, facets.
 
 ## Which plot to choose?
 
-### One continuous variable
+### Continuous variables
 
-- [Histogram](histogram.md) — the shape of a distribution.
+To see the distribution of **one variable**:
+
+- [Histogram](histogram.md) — the shape of the distribution.
 - [Q-Q & P-P Plots](qqplot.md) — is the variable normally distributed?
 
-### A continuous variable in several groups
+To compare **several groups**:
 
 - [Box Plot](boxplot.md) — the median, the spread and the outliers.
 - [Raincloud Plot](raincloud.md) — the distribution and all the values.
 - [Error Bar Chart](barchart.md) — the means and their precision, or totals.
 - [Lollipop Plot](lollipop.md) — a lighter alternative to bars.
 
-### Two continuous variables
+To see the relationship between **two variables**:
 
-- [Scatter Plot](scatterplot.md) — the relationship between them.
+- [Scatter Plot](scatterplot.md) — one point per case, with a regression line.
 
 ### Categorical variables
 
-- [Bar Plot](barplot.md) — the counts or percentages of the categories, with
-  groups and facets.
-- [Pie Chart](piechart.md) — the parts of a whole, with few categories.
-- [Mosaic Plot](mosaic.md) — the association between two variables.
-- [Likert Plot](likertplot.md) — answers on an ordered scale, with comparison
-  tests.
+To show how the cases are distributed across **categories**:
 
-### Questions with several possible answers
+- [Bar Plot](barplot.md) — the counts or percentages, with groups and facets.
+- [Pie Chart](piechart.md) — the parts of a whole, with few categories.
+
+To see the association between **two variables**:
+
+- [Mosaic Plot](mosaic.md) — tiles whose areas are proportional to the counts.
+
+To show the answers on an **ordered scale**, from "disagree" to "agree":
+
+- [Likert Plot](likertplot.md) — one bar per question, with comparison tests.
+
+### Multiple response questions
+
+For questions with **several possible answers** ("check all that apply"):
 
 - [Frequencies](mrfrequencies.md) — how many times each option was chosen.
 - [Crosstab](mrcrosstabs.md) — the same, compared between groups.
 
-### Changes over time
+### Time series
+
+To show **changes over time**:
 
 - [Line Chart](linechart.md) — one or several trends.
 - [Area Chart](areachart.md) — a total and its parts.

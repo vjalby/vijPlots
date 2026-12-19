@@ -170,6 +170,10 @@ declare in the YAML: put them in `jamovi/docs/`, jmvtools 29.0 copies the folder
   (jmv: `topics/*.md`) are reached by relative links only. The list is built from the analyses (translated
   titles and `menuGroup`s, `hidden: true` ones left out); one without a page is listed too, and gives "No help
   is available for this analysis yet".
+  It follows the order of `0000.yaml`, with `menuGroup` as its only headings (`menuSubgroup` is ignored): so the
+  analyses of a same subgroup are kept together there (2026-12-19; the ribbon menu doesn't depend on it).
+  It shows each `title`, the ribbon `menuTitle`: hence `title: Multiple Response Frequencies` + `menuTitle: Frequencies`
+  for `mrfrequencies` (same for `mrcrosstabs`), in the `.a.yaml`, which overrides `0000.yaml` when compiling.
 - **Panel:** follows the selected analysis (target button); opened from the list, a page has a "Run ..." button.
   The search only looks at titles, not at the pages' text.
 - **Content:** the first `#` heading becomes the panel's title. Headings to `####`, lists, tables, code, bold, quotes,
@@ -185,8 +189,19 @@ declare in the YAML: put them in `jamovi/docs/`, jmvtools 29.0 copies the folder
   legend, titles, palettes: described once, linked from every page). Not written for the legacy analyses. An
   option renamed, added or changed means updating its page, and figures in the "Example" sections come from
   real outputs on the bundled data sets: recompute them if those change.
+- **`vijHelpMessage()` texts: hidden on jamovi 29+, to be removed later (user's decision, 2026-12-19).** Shown in the
+  results while no variable is selected, by `likertplot`, `qqplot`, `mrfrequencies`, `mrcrosstabs` (and the 3 legacy
+  analyses, which have no page). The pages cover all of them, and the user expects jamovi's developers to want these
+  per-module messages gone. `vijHelpMessage()` returns at once when `packageVersion("jmv") >= "29"`: jamovi doesn't
+  give modules its version, jmvcore is 28.3 in both 28 and 29, but jmv is 29.0 in jamovi 29 and 2.8.0 before
+  (`FALSE` in the local R, without jmv). Checked in jamovi 29's interface for the 4 visible ones. As long as jamovi
+  2.7/28 are supported, an option changed in one of these analyses means updating **both** the message (and `fr.po`)
+  and the page. Then remove the 4 visible ones altogether: `.showHelpMessage()`, its call in `.init()`, the `fr.po`
+  strings. `utils.R` being shared, **vijMulti loses its messages on jamovi 29 too: write its help pages (PCA, CA,
+  MCA) before its next release.**
 - **Trying without touching the installed jamovi:** its server runs alone, in a browser: from `Contents/MacOS`, export
-  `Resources/env.conf`'s variables and a temporary `HOME`, unzip the `.jmo` into
+  `Resources/env.conf`'s variables and a temporary `HOME` **and** `CFFIXED_USER_HOME` (without the latter, the R engine
+  silently runs the user's installed modules, only the interface and help coming from the copy), unzip the `.jmo` into
   `$HOME/Library/Application Support/jamovi/modules/`, run `./python -u -m jamovi.server 41555`, and open the URL
   with `access_key` it prints.
 

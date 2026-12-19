@@ -50,16 +50,20 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 table$getColumn('outer')$setTitle(blockNames$outer)
             if (!is.null(blockNames$inner))
                 table$getColumn('inner')$setTitle(blockNames$inner)
+            # Percentages of the total: cumulating them over the groups of each category means nothing
+            if (blockNames$ofTotal)
+                table$getColumn('cumPercent')$setVisible(FALSE)
         },
         .tableBlocks = function() {
-            # Rows are grouped by the variable the percentages are computed within (as in the plot).
+            # Rows are grouped by the variable the percentages are computed within (as in the plot), by category
+            # for the percentages of the total (a block's total is the height of the stacked bar).
             # In count mode, percentWithin is disabled in the UI, so it has no effect: within groups.
             if (is.null(self$options$columns))
-                list(outer = NULL, inner = self$options$rows)
+                list(outer = NULL, inner = self$options$rows, ofTotal = FALSE)
             else if (self$options$yaxis == "count" || self$options$percentWithin == "group")
-                list(outer = self$options$columns, inner = self$options$rows)
+                list(outer = self$options$columns, inner = self$options$rows, ofTotal = FALSE)
             else
-                list(outer = self$options$rows, inner = self$options$columns)
+                list(outer = self$options$rows, inner = self$options$columns, ofTotal = self$options$percentWithin == "total")
         },
         .paretoCurve = function() {
             # Decreasing order, vertical bars, no group, not stacked, no facet
@@ -115,7 +119,8 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             if (self$options$frequencyTable) {
                 blockNames <- private$.tableBlocks()
                 vijFrequencyTable(self, plotData, inner = blockNames$inner,
-                                  outer = blockNames$outer, facet = self$options$facet, nMissing = weighted$nMissing)
+                                  outer = blockNames$outer, facet = self$options$facet, nMissing = weighted$nMissing,
+                                  ofTotal = blockNames$ofTotal)
             }
 
             # Pareto curve: cumulative proportion, in bar order ("Other", then NA last)
@@ -218,10 +223,7 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             } else { # with group
                 xVar <- categoryVar
                 fillVar <- groupVar
-                if (self$options$percentWithin == "group")
-                    byVar <- groupVar
-                else
-                    byVar <- categoryVar
+                byVar <- switch(self$options$percentWithin, total = 1, group = groupVar, category = categoryVar)
             }
 
             # Bars and labels without the 0 rows of the empty levels (added in .run() for the Pareto curve only)

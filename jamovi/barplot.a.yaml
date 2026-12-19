@@ -103,11 +103,13 @@ options:
       title: ''
       type: List
       options:
+        - title: Of total
+          name:  total
         - title: Within groups
           name:  group
         - title: Within categories
           name:  category
-      default: group
+      default: total
 
     - name: singleColor
       title: Use color No.

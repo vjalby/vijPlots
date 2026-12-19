@@ -38,6 +38,8 @@ identical(readLines("tests/testthat/test-utils.R"), readLines("../vijMulti/tests
 
 # Install module
 
+# Workaround for jmvtools 29.0 ("spawn node ENOENT"): remove once fixed
+Sys.setenv(PATH = paste(dirname(node:::node()), Sys.getenv("PATH"), sep = ":"))
 jmvtools::install()
 
 

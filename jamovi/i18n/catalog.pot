@@ -1751,9 +1751,8 @@ msgstr ""
 msgid "Credit Cards"
 msgstr ""
 
-#: package/analyses/mrcrosstabs.title
 #: package/analyses/mrcrosstabs.menuTitle
-#: mrcrosstabs/options.title
+#: mrcrosstabs/options.menuTitle
 #: mrcrosstabs/results/crosstab.title
 msgid "Crosstab"
 msgstr ""
@@ -2294,10 +2293,9 @@ msgstr ""
 msgid "Free scales"
 msgstr ""
 
-#: package/analyses/mrfrequencies.title
 #: package/analyses/mrfrequencies.menuTitle
 #: likertplot/options/frequencies.title
-#: mrfrequencies/options.title
+#: mrfrequencies/options.menuTitle
 #: mrfrequencies/results/responses.title
 msgid "Frequencies"
 msgstr ""
@@ -3778,11 +3776,15 @@ msgstr ""
 msgid "Multiple Response"
 msgstr ""
 
+#: package/analyses/mrcrosstabs.title
+#: mrcrosstabs/options.title
 #: mrcrosstabs/ui.title
 #: mrcrosstabs/results.title
 msgid "Multiple Response Crosstab"
 msgstr ""
 
+#: package/analyses/mrfrequencies.title
+#: mrfrequencies/options.title
 #: mrfrequencies/ui.title
 #: mrfrequencies/results.title
 msgid "Multiple Response Frequencies"
@@ -4071,6 +4073,10 @@ msgstr ""
 #: areachart/options/displayFormat/%B%y.title
 #: linechart/options/displayFormat/%B%y.title
 msgid "October 35"
+msgstr ""
+
+#: barplot/options/percentWithin/total.title
+msgid "Of total"
 msgstr ""
 
 #: piechart/options/labOffset.title
@@ -6297,18 +6303,18 @@ msgstr ""
 #: package/analyses/histogram.menuGroup
 #: package/analyses/boxplot.menuGroup
 #: package/analyses/raincloud.menuGroup
+#: package/analyses/scatterplot.menuGroup
+#: package/analyses/barchart.menuGroup
+#: package/analyses/lollipop.menuGroup
+#: package/analyses/qqplot.menuGroup
 #: package/analyses/barplot.menuGroup
 #: package/analyses/piechart.menuGroup
 #: package/analyses/mosaic.menuGroup
 #: package/analyses/likertplot.menuGroup
 #: package/analyses/mrfrequencies.menuGroup
 #: package/analyses/mrcrosstabs.menuGroup
-#: package/analyses/scatterplot.menuGroup
-#: package/analyses/barchart.menuGroup
-#: package/analyses/lollipop.menuGroup
 #: package/analyses/linechart.menuGroup
 #: package/analyses/areachart.menuGroup
-#: package/analyses/qqplot.menuGroup
 #: package/datasets/vijPlots.name
 #: areachart/options.menuGroup
 #: barchart/options.menuGroup

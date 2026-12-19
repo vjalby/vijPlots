@@ -75,6 +75,11 @@ children:
                 optionPart: percent
                 children:
                   - type: RadioButton
+                    name: percentWithin_total
+                    optionName: percentWithin
+                    optionPart: total
+                    enable: (!(!columns) && yaxis_percent)
+                  - type: RadioButton
                     name: percentWithin_gGroup
                     optionName: percentWithin
                     optionPart: group

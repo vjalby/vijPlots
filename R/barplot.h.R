@@ -18,7 +18,7 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             frequencyTable = FALSE,
             reverseStack = FALSE,
             yaxis = "count",
-            percentWithin = "group",
+            percentWithin = "total",
             singleColor = TRUE,
             colorNo = 1,
             barType = "dodge2",
@@ -159,9 +159,10 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 "percentWithin",
                 percentWithin,
                 options=list(
+                    "total",
                     "group",
                     "category"),
-                default="group")
+                default="total")
             private$..singleColor <- jmvcore::OptionBool$new(
                 "singleColor",
                 singleColor,
@@ -1035,7 +1036,7 @@ barplot <- function(
     frequencyTable = FALSE,
     reverseStack = FALSE,
     yaxis = "count",
-    percentWithin = "group",
+    percentWithin = "total",
     singleColor = TRUE,
     colorNo = 1,
     barType = "dodge2",

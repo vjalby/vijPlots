@@ -123,6 +123,19 @@ test_that("barplot: hidden x axis follows the displayed axis when horizontal", {
     expect_plot_snapshot("barplot-hideAxis-x-horizontal", testPlot)
 })
 
+test_that("barplot: percent of total, stacked", {
+    testPlot <- vijPlots::barplot(
+        data = testData,
+        rows = "species",
+        columns = "sex",
+        facet = NULL,
+        counts = NULL,
+        yaxis = "percent",
+        barType = "stack"
+    )$plot
+    expect_plot_snapshot("barplot-percent-ofTotal-stack", testPlot)
+})
+
 test_that("barplot: percent within group", {
     testPlot <- vijPlots::barplot(
         data = testData,
@@ -424,6 +437,61 @@ test_that("barplot: frequency table matches the plot", {
     df <- res$table
     expect_true("(Missing)" %in% df$outer)
     expect_equal(sort(res$bars$count), sort(df$counts[df$counts > 0]))
+})
+
+test_that("barplot: frequency table, percentages of the total", {
+    r <- vijPlots::barplot(
+        data = testData,
+        rows = "species",
+        columns = "sex",
+        facet = NULL,
+        counts = NULL,
+        yaxis = "percent",
+        percentWithin = "total",
+        frequencyTable = TRUE
+    )
+    expect_false(r$frequencies$getColumn("cumPercent")$visible)
+    df <- r$frequencies$asDF
+    expect_equal(df$outer, c(rep(c("Adelie", "Chinstrap", "Gentoo"), each = 3), "Total"))
+    expect_equal(df$inner, c(rep(c("female", "male", "Total"), 3), NA))
+    expect_equal(df$counts, c(73, 73, 146, 34, 34, 68, 58, 61, 119, 333))
+    expect_equal(df$percent, df$counts / 333)
+})
+
+test_that("barplot: percentages of the total, plot and table per facet", {
+    for (ignoreNA in c(TRUE, FALSE)) {
+        r <- vijPlots::barplot(
+            data = testData,
+            rows = "species",
+            columns = "sex",
+            facet = "island",
+            counts = NULL,
+            ignoreNA = ignoreNA,
+            yaxis = "percent",
+            percentWithin = "total",
+            frequencyTable = TRUE
+        )
+        df <- r$frequencies$asDF
+        cells <- df[df$inner != "Total" & df$outer != "Total", ]
+        bars <- ggplot2::layer_data(renderedPlot(r), 1)
+        # each facet adds up to 100 %, in the table and in the plot
+        expect_equal(as.vector(tapply(cells$percent, cells$facet, sum)), rep(1, 3))
+        expect_equal(as.vector(tapply(bars$prop, bars$PANEL, sum)), rep(1, 3))
+        expect_equal(sort(bars$prop), sort(cells$percent[cells$counts > 0]))
+        # one overall total per facet
+        expect_equal(df$percent[df$outer == "Total"], rep(1, 3))
+    }
+})
+
+test_that("barplot: percentWithin = total has no effect without group or in count mode", {
+    freq <- function(...) vijPlots::barplot(data = testData, rows = "species", facet = NULL, counts = NULL,
+                                            frequencyTable = TRUE, ...)$frequencies
+    noGroup <- freq(columns = NULL, yaxis = "percent", percentWithin = "total")
+    expect_equal(noGroup$asDF$inner, c("Adelie", "Chinstrap", "Gentoo", "Total"))
+    expect_true(noGroup$getColumn("cumPercent")$visible)
+    counts <- freq(columns = "sex", yaxis = "count", percentWithin = "total")
+    expect_equal(counts$asDF, freq(columns = "sex", yaxis = "count", percentWithin = "group")$asDF)
+    expect_true(counts$getColumn("cumPercent")$visible)
 })
 
 test_that("barplot: frequency table ignores percentWithin in count mode", {

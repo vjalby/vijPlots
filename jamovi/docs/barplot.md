@@ -48,23 +48,26 @@ or facet.
 - **Stacked** — on top of each other. Without a group variable, a single bar is
   divided into the categories.
 
-Grouped bars make the groups easy to compare; stacked bars, with counts, show
-the total of each category better.
+Grouped bars make the groups easy to compare; stacked bars, with counts or
+percentages of the total, show the total of each category better.
 
 ### Y-Axis
 
 **Count** shows the number of cases. **Percent** shows percentages; with a group
 variable, choose what adds up to 100%:
 
+- **Of total** — all the bars together add up to 100%. With **Stacked**, the
+  height of a bar is the share of the category in the whole data.
 - **Within groups** — the bars of each group add up to 100%. Use it to compare
-  the *profile* of groups of different sizes.
+  the *profile* of groups of different sizes, with grouped bars: once **Stacked**,
+  the height of a bar adds percentages of different groups and means nothing.
 - **Within categories** — the bars of each category add up to 100%. Use it to
   compare the *composition* of the categories. With **Stacked**, all the bars
   have the same height.
 
-The two answer different questions: "what percentage of women are aged 20-30?"
-is not "what percentage of the people aged 20-30 are women?". With facets, the
-percentages are computed separately in each facet.
+The last two answer different questions: "what percentage of women are aged
+20-30?" is not "what percentage of the people aged 20-30 are women?". With
+facets, the percentages are computed separately in each facet.
 
 ### Sorting
 
@@ -126,9 +129,11 @@ The other settings are described in [Facets, axes and titles](topics/appearance.
 Shown when **Frequency table** is ticked: the count, percentage and cumulative
 percentage of each category. With a group variable, the rows are arranged in
 blocks that each add up to 100%: one per group, or one per category when the plot
-shows percentages **Within categories**. The categories are in the same order as
-in the plot. The number of cases left out because of missing values is given in a
-note.
+shows percentages **Within categories**. With **Of total**, there is one block per
+category too, but its total is the share of the category; a last row gives the
+overall total, and there are no cumulative percentages. The categories are in the
+same order as in the plot. The number of cases left out because of missing values
+is given in a note.
 
 ### Plot
 

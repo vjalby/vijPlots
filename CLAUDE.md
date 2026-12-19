@@ -116,6 +116,19 @@ p-values with ties, R 4.5 warns and uses the normal approximation; the tests' ex
 R 4.6's), and an `is.ggproto()`
 deprecation warning raised by ggh4x 0.3.0's `facetted_pos_scales()` in `mosaic` facets.
 
+**Dropping jamovi 2.7: planned, not decided (2026-12-19).** The user expects jamovi 29's release (28 becoming "solid")
+to end module updates for 2.7. Advice given: keep 1.5.1 compatible with 2.7, as its last version, and clean up in the
+next one, once confirmed. Nothing done yet.
+- **Remove:** the `is.null(image[['setSize2']])` branches (16 analyses, `principal` included, and vijMulti's
+  `principal`): `self$results$plot$setSize2(width, height, fixed_width, fixed_height)` alone. Tried in a copy on 15 of
+  them: 75 lines fewer, all tests pass, snapshots unchanged. `qqplot`'s `is.null(qq)` (states of vijPlots <= 1.4.1,
+  restored only by 2.7) and its test. `minApp` to 28.x in `0000.yaml`. The "Building and testing for jamovi 2.7"
+  section and the other 2.7/ggplot2 3.5 remarks of this file. One `.jmo` fewer; 28 and 29 still need one each.
+- **Keep:** the `vijHelpMessage()` texts (jamovi 28 has no help panel either); the explicit `decimal.mark` (see the
+  `decSymbol` gotcha); `barchart`'s own points position (also needed for incomplete categories).
+- **Becomes possible:** `type: Color` options (jamovi 28.14+) instead of the lists of `singleColor`/`lumpColor`; first
+  check that old documents keep their color.
+
 ## Architecture
 
 ### Five files per analysis
@@ -419,8 +432,9 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   is **not** a module option and must not be added to any `.a.yaml`: it is an active binding of
   `jmvcore::Options`, like `theme`/`palette`/`ppi`, fed by jamovi's global decimal-symbol
   preference. It defaults to `"."` and is never `NULL` (checked on jmvcore 2.7.38) — reviewers
-  keep flagging it as an undefined option, it is not. Its one real limitation is jmvcore-side:
-  `Options$compProtoBuf()` only tracks `theme`, `palette` and declared options, so a change of
+  keep flagging it as an undefined option, it is not. Its one real limitation is jmvcore-side, on
+  jamovi 2.7 only (since then, jmvcore 28.3's `compProtoBuf()` reports `decSymbol`: read in jamovi 28.21 and 29's
+  code on 2026-12-19, not tried in the interface): `Options$compProtoBuf()` only tracks `theme`, `palette` and declared options, so a change of
   decimal symbol is never reported as an option change — an already-rendered plot is not redrawn
   until another option changes, and listing `decSymbol` in a `clearWith:` has no effect (tried on
   `mrfrequencies`/`mrcrosstabs`, 2026-10-13).
@@ -432,9 +446,9 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   sets `OutDec` only (checked 2026-10-23). So on jamovi 2.7.x, `scales` labels without an explicit
   `decimal.mark` would show a `.` — whereas numbers converted by `as.character()`/`format()`/
   `formatC()` at render time (e.g. `barchart`'s `round()` labels) follow `OutDec` on both versions.
-  Neither applies to text formatted in `.run()` (outside rendering). **To revisit once jamovi 28
-  is the "solid" version** (expected when jamovi 29 becomes "current"): the explicit arguments
-  could then go, if 2.7.x is no longer supported.
+  Neither applies to text formatted in `.run()` (outside rendering). **Keep them even without
+  2.7.x** (tried 2026-12-19): only the `scales` formats could do without (with the option set, same labels),
+  `vijFormatCount()` uses `formatC()`, which needs the symbol, and is also called in `.run()`; two styles for no gain.
 - `vijTitlesAndLabels()` takes an optional `plot` argument: when supplied, it inspects
   `plot$mapping`/`layer$mapping` (minus each layer's `aes_params`, which shadow an inherited
   mapping — e.g. `geom_histogram(fill = fixedColor)`) to decide which of `fill`/`colour`/`shape`
@@ -1019,6 +1033,18 @@ denominator includes the missing values' weights when they are kept, like the sl
 - Tests: `test-utilsData.R` (`vijLumpLevels()`), and the "lump" tests at the end of
   `test-piechart.R`/`test-barplot.R` (state, table, "Other" color read from `layer_data()`, one
   snapshot each).
+
+### `barplot`: percentages "Of total" (2026-12-19, 1.5.1)
+
+`percentWithin` has a third value, `total`, now the **default** (was `group`): stacked + percent + "Within
+groups" piled up percentages of different denominators (bars adding up to 200 % with 2 groups). `total` is also
+the default of `jmv::contTables`' bar plot, SPSS and SAS. "Within groups" remains the right choice for grouped bars with
+groups of different sizes. Saved documents hold the option, so they keep their setting (checked in jamovi 29).
+- No combination is forced or disabled (user's decision): forcing "Within categories" when stacked was considered
+  and dropped; the help page warns about stacked "Within groups".
+- Frequency table (`ofTotal` of `vijFrequencyTable()`): one block per category, its Total being the height of
+  the stacked bar, a last overall Total row (one per facet, as the plot's percentages), no "Cumulative %".
+  Count mode still ignores `percentWithin` (blocks within groups).
 
 ### Planned after 1.5.0: "Overall" ("Ensemble") bars in `barplot` (discussed 2026-12-13, not decided)
 

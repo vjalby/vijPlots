@@ -5,7 +5,8 @@
 # - plotData: aggregated data (one row per combination, weights in .COUNTS, no zero weight)
 # - inner, outer, facet: column names in plotData (outer/facet NULL when not used)
 # - nMissing: observations left out because of missing values (ignoreNA checked), shown as a note
-vijFrequencyTable = function(self, plotData, inner, outer = NULL, facet = NULL, nMissing = 0) {
+# - ofTotal: % of the facet's total (of all the data without facet) instead of the block's, with a last Total row per facet
+vijFrequencyTable = function(self, plotData, inner, outer = NULL, facet = NULL, nMissing = 0, ofTotal = FALSE) {
     table <- self$results$frequencies
     # Weighted counts may be decimal: switch the "counts" column (declared integer, which would round
     # them) to number. This is the approach of jmv::descriptives (its frequency tables): jmvcore has no
@@ -47,13 +48,14 @@ vijFrequencyTable = function(self, plotData, inner, outer = NULL, facet = NULL, 
             # An outer level without data in this facet has no bars: skip it
             if (total == 0)
                 next
+            percentBase <- if (ofTotal) sum(facetData$.COUNTS) else total
             blockValues <- list(facet = labelOf(facetLevel), outer = labelOf(outerLevel))
             cumCounts <- cumsum(counts)
             for (i in seq_along(innerLevels)) {
                 rowNo <- rowNo + 1
                 table$addRow(rowKey = rowNo, values = c(blockValues, list(
                     inner = labelOf(innerLevels[[i]]), counts = counts[[i]],
-                    percent = counts[[i]] / total, cumPercent = cumCounts[[i]] / total)))
+                    percent = counts[[i]] / percentBase, cumPercent = cumCounts[[i]] / percentBase)))
                 # Blocks marked as in jmv::conttables: BEGIN_GROUP on the block's first row (jamovi
                 # renders it as a top padding), END_GROUP on its last row before the Total
                 if (i == 1)
@@ -65,9 +67,16 @@ vijFrequencyTable = function(self, plotData, inner, outer = NULL, facet = NULL, 
             }
             rowNo <- rowNo + 1
             table$addRow(rowKey = rowNo, values = c(blockValues, list(
-                inner = .("Total"), counts = total, percent = 1, cumPercent = "")))
+                inner = .("Total"), counts = total, percent = total / percentBase, cumPercent = "")))
             # The Total row is a group of its own
             for (col in c('inner', 'counts', 'percent', 'cumPercent'))
+                table$addFormat(rowKey = rowNo, col = col, jmvcore::Cell.BEGIN_END_GROUP)
+        }
+        if (ofTotal) {
+            rowNo <- rowNo + 1
+            table$addRow(rowKey = rowNo, values = list(facet = labelOf(facetLevel), outer = .("Total"), inner = "",
+                                                       counts = sum(facetData$.COUNTS), percent = 1, cumPercent = ""))
+            for (col in setdiff(blockColumns, 'facet'))
                 table$addFormat(rowKey = rowNo, col = col, jmvcore::Cell.BEGIN_END_GROUP)
         }
     }

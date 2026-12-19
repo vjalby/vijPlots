@@ -160,6 +160,21 @@ test_that("areachart: manual y-axis range and ticks", {
     expect_plot_snapshot("areachart-manualYRange", testPlot)
 })
 
+test_that("areachart: manual y-axis range in percentages with Stacked 100%", {
+    yRange <- function(position) {
+        r <- vijPlots::areachart(mode = "severalVariables", data = data.frame(t = 1:3, a = c(1, 2, 3), b = c(3, 2, 1)),
+                                 timeVar = NULL, timeVar1 = "t", vars = c("a", "b"), var = NULL, group = NULL,
+                                 position = position, yAxisRangeType = "manual", yAxisRangeMin = 0, yAxisRangeMax = 100)
+        grDevices::pdf(NULL)
+        on.exit(grDevices::dev.off())
+        print(r$plot)
+        ggplot2::ggplot_build(ggplot2::last_plot())$layout$panel_params[[1]]$y$continuous_range
+    }
+    # 5% expansion on each side
+    expect_equal(yRange("fill"), c(-0.05, 1.05))
+    expect_equal(yRange("stack"), c(-5, 105))
+})
+
 test_that("areachart: titles, axis and legend text options", {
     testPlot <- vijPlots::areachart(
         mode = "oneVariable",

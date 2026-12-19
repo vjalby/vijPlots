@@ -169,10 +169,13 @@ areachartClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             # Hide axis line and ticks
             plot <- plot + vijHideAxis(x = self$options$xHideAxis, y = self$options$yHideAxis)
 
-            if (self$options$position == "fill")
+            if (self$options$position == "fill") {
                 labelFnct <- scales::label_percent(suffix = ' %', decimal.mark = self$options[['decSymbol']])
-            else
+                yScaleFactor <- 100 # yScaleFactor is used for manual range computation (1 = value, 100 = percent)
+            } else {
                 labelFnct <- ggplot2::waiver()
+                yScaleFactor <- 1
+            }
 
             if (oneVariable) {
                 yLab <- self$options$var
@@ -217,7 +220,7 @@ areachartClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             else
                 xLim <- NULL
             if (self$options$yAxisRangeType == "manual")
-                yLim <- c(self$options$yAxisRangeMin, self$options$yAxisRangeMax)
+                yLim <- c(self$options$yAxisRangeMin, self$options$yAxisRangeMax) / yScaleFactor
             else
                 yLim <- NULL
             if (!is.null(xLim) || !is.null(yLim))

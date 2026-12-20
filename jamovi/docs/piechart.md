@@ -97,12 +97,15 @@ Two slices are very small: "< 20" and "70+". Under **Small Categories**, choose
 
 ## References
 
+- Cleveland, W. S., & McGill, R. (1984). Graphical perception: Theory,
+  experimentation, and application to the development of graphical methods.
+  *Journal of the American Statistical Association, 79*(387), 531–554.
+
 The plots are drawn with ggplot2, the percentages are computed with ggstats and
 the small categories are combined with forcats.
 
-- Cleveland, W. S., & McGill, R. (1984). Graphical perception: Theory,
-  experimentation, and application to the development of graphical methods.
-  *Journal of the American Statistical Association, 79*(387), 531-554.
 - Larmarange, J. (2026). *ggstats: Extension to 'ggplot2' for Plotting Stats*
   [R package].
+- Wickham, H. (2025). *forcats: Tools for Working with Categorical Variables
+  (Factors)* [R package].
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

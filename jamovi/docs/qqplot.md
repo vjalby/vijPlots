@@ -135,17 +135,19 @@ band is wide.
 
 ## References
 
+- Aldor-Noiman, S., Brown, L. D., Buja, A., Rolke, W., & Stine, R. A. (2013). The
+  power to see: A new graphical test of normality. *The American Statistician,
+  67*(4), 249–260.
+- Loy, A., Follett, L., & Hofmann, H. (2016). Variations of Q-Q plots: The power
+  of our eyes! *The American Statistician, 70*(2), 202–214.
+
 The points, lines and bands are computed with the methods of the qqplotr package,
 the Equal Local Levels bands with the qqconf package. The plots are drawn with
 ggplot2.
 
-- Aldor-Noiman, S., Brown, L. D., Buja, A., Rolke, W., & Stine, R. A. (2013). The
-  power to see: A new graphical test of normality. *The American Statistician,
-  67*(4), 249-260.
 - Almeida, A., Loy, A., & Hofmann, H. (2018). ggplot2 compatible quantile-quantile
-  plots in R. *The R Journal, 10*(2), 248-261.
-- Loy, A., Follett, L., & Hofmann, H. (2016). Variations of Q-Q plots: The power
-  of our eyes! *The American Statistician, 70*(2), 202-214.
+  plots in R. *The R Journal, 10*(2), 248–261.
 - Weine, E., McPeek, M. S., & Abney, M. (2023). Application of equal local levels
   to improve Q-Q plot testing bands with R package qqconf. *Journal of Statistical
-  Software, 106*(10), 1-31.
+  Software, 106*(10), 1–31.
+- Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

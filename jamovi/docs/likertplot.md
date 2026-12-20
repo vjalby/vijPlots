@@ -130,11 +130,13 @@ women answer differently.
 
 ## References
 
+- Heiberger, R. M., & Robbins, N. B. (2014). Design of diverging stacked bar charts
+  for Likert scales and other applications. *Journal of Statistical Software,
+  57*(5), 1–32.
+
 The plots are drawn with ggstats. The post hoc tests are adapted from PMCMRplus.
 
 - Larmarange, J. (2026). *ggstats: Extension to 'ggplot2' for Plotting Stats*
   [R package].
 - Pohlert, T. (2024). *PMCMRplus: Calculate Pairwise Multiple Comparisons of Mean
   Rank Sums Extended* [R package].
-- Robbins, N. B., & Heiberger, R. M. (2011). Plotting Likert and other rating
-  scales. *Proceedings of the 2011 Joint Statistical Meeting*, 1058-1066.

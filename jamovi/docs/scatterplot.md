@@ -87,9 +87,10 @@ of B and C are almost flat.
 
 ## References
 
+- Cleveland, W. S., & Devlin, S. J. (1988). Locally weighted regression: An
+  approach to regression analysis by local fitting. *Journal of the American
+  Statistical Association, 83*(403), 596–610.
+
 The plots are drawn with ggplot2.
 
-- Cleveland, W. S. (1979). Robust locally weighted regression and smoothing
-  scatterplots. *Journal of the American Statistical Association, 74*(368),
-  829-836.
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

@@ -95,11 +95,10 @@ nothing suggests an association between age and sex.
 
 ## References
 
+- Friendly, M. (1994). Mosaic displays for multi-way contingency tables. *Journal
+  of the American Statistical Association, 89*(425), 190–200.
+
 The plots are drawn with ggplot2 and ggh4x.
 
-- Friendly, M. (1994). Mosaic displays for multi-way contingency tables. *Journal
-  of the American Statistical Association, 89*(425), 190-200.
-- Hartigan, J. A., & Kleiner, B. (1984). A mosaic of television ratings. *The
-  American Statistician, 38*(1), 32-35.
 - van den Brand, T. (2025). *ggh4x: Hacks for 'ggplot2'* [R package].
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

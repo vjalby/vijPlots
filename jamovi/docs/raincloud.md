@@ -71,13 +71,10 @@ reliable.
 
 ## References
 
-The plots are drawn with ggplot2. The bandwidth of the clouds is chosen with the
-Sheather-Jones method.
-
 - Allen, M., Poggiali, D., Whitaker, K., Marshall, T. R., & Kievit, R. A. (2019).
   Raincloud plots: a multi-platform tool for robust data visualization. *Wellcome
   Open Research, 4*, 63.
-- Sheather, S. J., & Jones, M. C. (1991). A reliable data-based bandwidth
-  selection method for kernel density estimation. *Journal of the Royal
-  Statistical Society B, 53*(3), 683-690.
+
+The plots are drawn with ggplot2.
+
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

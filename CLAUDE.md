@@ -223,6 +223,9 @@ declare in the YAML: put them in `jamovi/docs/`, jmvtools 29.0 copies the folder
 - **One language only:** no per-language version, jmv's pages are in English whatever the interface.
 - **jmv's outline**, to follow: Overview, When to use it, (Assumptions), Options, Results, Example (bundled data set),
   References; 4-10 KB a page.
+- **References, as in jmv's pages (2026-12-20):** the theory first, then the sentence naming the packages used, then
+  their references (an article presenting a package, as for `qqplotr`/`qqconf`, goes there). APA, en dash in page
+  ranges, no DOI/URL. ggplot2 is cited by Wickham's book (2016), not by the package as jmv does.
 - **vijPlots' pages (2026-12-19):** `index.md`, the 15 visible analyses, and `topics/appearance.md` (facets, axes,
   legend, titles, palettes: described once, linked from every page). Not written for the legacy analyses. An
   option renamed, added or changed means updating its page, and figures in the "Example" sections come from

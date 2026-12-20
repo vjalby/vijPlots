@@ -87,9 +87,10 @@ group A, cases 83 and 92 in group B.
 
 ## References
 
+- Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley.
+- McGill, R., Tukey, J. W., & Larsen, W. A. (1978). Variations of box plots. *The
+  American Statistician, 32*(1), 12–16.
+
 The plots are drawn with ggplot2.
 
-- McGill, R., Tukey, J. W., & Larsen, W. A. (1978). Variations of box plots. *The
-  American Statistician, 32*(1), 12-16.
-- Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley.
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

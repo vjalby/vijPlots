@@ -102,8 +102,9 @@ Tick **Show observations** to see how much the groups overlap.
 
 ## References
 
+- Cumming, G., Fidler, F., & Vaux, D. L. (2007). Error bars in experimental
+  biology. *The Journal of Cell Biology, 177*(1), 7–11.
+
 The plots are drawn with ggplot2.
 
-- Cumming, G., Fidler, F., & Vaux, D. L. (2007). Error bars in experimental
-  biology. *The Journal of Cell Biology, 177*(1), 7-11.
 - Wickham, H. (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer.

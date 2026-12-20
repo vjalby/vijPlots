@@ -1493,6 +1493,9 @@
             "Overall": [
                 "Globalement"
             ],
+            "Overall (all categories)": [
+                "Ensemble des catégories"
+            ],
             "Overall (all groups)": [
                 "Ensemble des groupes"
             ],
@@ -2383,6 +2386,9 @@
             ],
             "boundary\u0004Position": [
                 "Origine"
+            ],
+            "category\u0004Overall": [
+                "Ensemble"
             ],
             "distribution\u0004Normal": [
                 "Normale"

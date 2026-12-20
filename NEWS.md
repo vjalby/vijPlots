@@ -7,6 +7,8 @@
 * Scatterplot: the Smooth line now works on large data (above about 50,000 points it used to never show); its confidence interval is not drawn above 10,000 points per line
 * Area Chart: with "Stacked 100%", the manual range of the Y-axis is now entered in percentages (0 to 100), as in the other plots
 * Bar Plot: with a group, percentages can be computed "Of total", the new default; the plot and the frequency table follow this choice. Existing documents keep their setting
+* Bar Plot: with a group and counts, the frequency table is now arranged by category, with percentages of the total (it was arranged by group, with percentages within groups)
+* Bar Plot: "Overall (all categories)" option, adding a last bar with the percentages of all the categories together (percentages within categories)
 
 # vijPlots 1.5.0 (2026-12-13)
 

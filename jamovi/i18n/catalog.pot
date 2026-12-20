@@ -1292,6 +1292,11 @@ msgstr ""
 msgid "Category Axis"
 msgstr ""
 
+#: R/barplot.b.R
+msgctxt "category"
+msgid "Overall"
+msgstr ""
+
 #: R/multcorresp.b.R
 #: multcorresp/results/categoryplot.title
 msgid "Category Plot"
@@ -4223,6 +4228,10 @@ msgstr ""
 #: R/mrcrosstabs.b.R
 #: likertplot/options/pValue/overall.title
 msgid "Overall"
+msgstr ""
+
+#: barplot/options/overall.title
+msgid "Overall (all categories)"
 msgstr ""
 
 #: mrcrosstabs/options/overall.title

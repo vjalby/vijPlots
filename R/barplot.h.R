@@ -19,6 +19,7 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             reverseStack = FALSE,
             yaxis = "count",
             percentWithin = "total",
+            overall = FALSE,
             singleColor = TRUE,
             colorNo = 1,
             barType = "dodge2",
@@ -160,9 +161,13 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 percentWithin,
                 options=list(
                     "total",
-                    "group",
-                    "category"),
+                    "category",
+                    "group"),
                 default="total")
+            private$..overall <- jmvcore::OptionBool$new(
+                "overall",
+                overall,
+                default=FALSE)
             private$..singleColor <- jmvcore::OptionBool$new(
                 "singleColor",
                 singleColor,
@@ -632,6 +637,7 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..reverseStack)
             self$.addOption(private$..yaxis)
             self$.addOption(private$..percentWithin)
+            self$.addOption(private$..overall)
             self$.addOption(private$..singleColor)
             self$.addOption(private$..colorNo)
             self$.addOption(private$..barType)
@@ -706,6 +712,7 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         reverseStack = function() private$..reverseStack$value,
         yaxis = function() private$..yaxis$value,
         percentWithin = function() private$..percentWithin$value,
+        overall = function() private$..overall$value,
         singleColor = function() private$..singleColor$value,
         colorNo = function() private$..colorNo$value,
         barType = function() private$..barType$value,
@@ -779,6 +786,7 @@ barplotOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..reverseStack = NA,
         ..yaxis = NA,
         ..percentWithin = NA,
+        ..overall = NA,
         ..singleColor = NA,
         ..colorNo = NA,
         ..barType = NA,
@@ -950,6 +958,7 @@ barplotBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #' @param reverseStack .
 #' @param yaxis .
 #' @param percentWithin .
+#' @param overall .
 #' @param singleColor .
 #' @param colorNo .
 #' @param barType .
@@ -1037,6 +1046,7 @@ barplot <- function(
     reverseStack = FALSE,
     yaxis = "count",
     percentWithin = "total",
+    overall = FALSE,
     singleColor = TRUE,
     colorNo = 1,
     barType = "dodge2",
@@ -1130,6 +1140,7 @@ barplot <- function(
         reverseStack = reverseStack,
         yaxis = yaxis,
         percentWithin = percentWithin,
+        overall = overall,
         singleColor = singleColor,
         colorNo = colorNo,
         barType = barType,

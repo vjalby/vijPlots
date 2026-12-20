@@ -387,6 +387,8 @@ test_that("barplot: frequency table, percentages within groups", {
         columns = "sex",
         facet = NULL,
         counts = NULL,
+        yaxis = "percent",
+        percentWithin = "group",
         frequencyTable = TRUE
     )
     expect_true(r$frequencies$getColumn("cumPercent")$visible)
@@ -419,7 +421,7 @@ test_that("barplot: frequency table matches the plot", {
         grDevices::pdf(NULL)
         on.exit(grDevices::dev.off())
         print(r$plot)
-        list(table = df[df$inner != "Total", ], bars = ggplot2::layer_data(ggplot2::last_plot(), 1))
+        list(table = df[!(df$inner %in% "Total") & df$outer != "Total", ], bars = ggplot2::layer_data(ggplot2::last_plot(), 1))
     }
     res <- renderBoth("percent", TRUE)
     df <- res$table
@@ -432,10 +434,10 @@ test_that("barplot: frequency table matches the plot", {
     expect_equal(sort(res$bars$prop), sort(df$percent[df$counts > 0]))
     expect_equal(sort(res$bars$count), sort(df$counts[df$counts > 0]))
 
-    # missing values kept: the NA group is a block of the table, as it is a bar of the count plot
+    # missing values kept: the NA group is a row of the table's blocks, as it is a bar of the count plot
     res <- renderBoth("count", FALSE)
     df <- res$table
-    expect_true("(Missing)" %in% df$outer)
+    expect_true("(Missing)" %in% df$inner)
     expect_equal(sort(res$bars$count), sort(df$counts[df$counts > 0]))
 })
 
@@ -483,34 +485,28 @@ test_that("barplot: percentages of the total, plot and table per facet", {
     }
 })
 
-test_that("barplot: percentWithin = total has no effect without group or in count mode", {
+test_that("barplot: percentWithin = total has no effect without group", {
     freq <- function(...) vijPlots::barplot(data = testData, rows = "species", facet = NULL, counts = NULL,
                                             frequencyTable = TRUE, ...)$frequencies
     noGroup <- freq(columns = NULL, yaxis = "percent", percentWithin = "total")
     expect_equal(noGroup$asDF$inner, c("Adelie", "Chinstrap", "Gentoo", "Total"))
     expect_true(noGroup$getColumn("cumPercent")$visible)
-    counts <- freq(columns = "sex", yaxis = "count", percentWithin = "total")
-    expect_equal(counts$asDF, freq(columns = "sex", yaxis = "count", percentWithin = "group")$asDF)
-    expect_true(counts$getColumn("cumPercent")$visible)
 })
 
-test_that("barplot: frequency table ignores percentWithin in count mode", {
-    # percentWithin is disabled in the UI when yaxis is count: always within groups
-    r <- vijPlots::barplot(
-        data = testData,
-        rows = "species",
-        columns = "sex",
-        facet = NULL,
-        counts = NULL,
-        yaxis = "count",
-        percentWithin = "category",
-        frequencyTable = TRUE
-    )
-    expect_equal(r$frequencies$getColumn("outer")$title, "sex")
-    expect_equal(r$frequencies$getColumn("inner")$title, "species")
-    df <- r$frequencies$asDF
-    expect_equal(df$outer, rep(c("female", "male"), each = 4))
-    expect_equal(df$percent, c(c(73, 34, 58, 165) / 165, c(73, 34, 61, 168) / 168))
+test_that("barplot: frequency table, counts as the percentages of the total", {
+    # same plot, up to the scale of the y-axis. percentWithin is disabled in the UI when yaxis is count
+    freq <- function(...) do.call(vijPlots::barplot, list(data = testData, rows = "species", columns = "sex",
+                                                          counts = NULL, frequencyTable = TRUE, ...))$frequencies
+    for (facet in list(NULL, "island")) {
+        expected <- freq(facet = facet, yaxis = "percent", percentWithin = "total")
+        for (within in c("total", "group", "category")) {
+            table <- freq(facet = facet, yaxis = "count", percentWithin = within)
+            expect_equal(table$getColumn("outer")$title, "species")
+            expect_equal(table$getColumn("inner")$title, "sex")
+            expect_false(table$getColumn("cumPercent")$visible)
+            expect_equal(table$asDF, expected$asDF)
+        }
+    }
 })
 
 test_that("barplot: frequency table note on excluded missing values", {
@@ -569,7 +565,7 @@ test_that("barplot: zero weights are treated as no data", {
     expect_false(any(is.nan(df$percent)))
     # a group whose weights are all zero in a facet: skipped like a group without data
     r <- vijPlots::barplot(data = zeroData, rows = "cat", columns = "grp", facet = "fac", counts = "w",
-                           frequencyTable = TRUE)
+                           yaxis = "percent", percentWithin = "group", frequencyTable = TRUE)
     df <- r$frequencies$asDF
     # facet x: only g2 (g1 has zero weights); facet y: only g1
     expect_equal(unique(paste(df$facet, df$outer)), c("x g2", "y g1"))
@@ -863,4 +859,72 @@ test_that("barplot: frequency table with variables named facetLevel and outerLev
     names(data)[names(data) == "sex"] <- "outerLevel"
     names(data)[names(data) == "island"] <- "facetLevel"
     expect_identical(unname(as.list(run(data, "outerLevel", "facetLevel")$frequencies$asDF)), unname(as.list(expected)))
+})
+
+# Bar plot of percentages within categories with the "Overall" category
+overallBarplot <- function(data = testData, rows = "species", columns = "sex", facet = NULL, counts = NULL, overall = TRUE,
+                           yaxis = "percent", percentWithin = "category", ...) {
+    rlang::inject(vijPlots::barplot(data = data, rows = !!rows, columns = !!columns, facet = !!facet, counts = !!counts,
+                                    overall = overall, yaxis = yaxis, percentWithin = percentWithin, ...))
+}
+
+test_that("barplot: Overall category, in the plot and the table", {
+    r <- overallBarplot(barType = "stack", frequencyTable = TRUE)
+    state <- r$plot$state
+    expect_equal(levels(state$species), c("Adelie", "Chinstrap", "Gentoo", "Overall"))
+    expect_equal(state$.COUNTS[state$species == "Overall"], c(165, 168))
+    df <- r$frequencies$asDF
+    expect_equal(df$outer, rep(c("Adelie", "Chinstrap", "Gentoo", "Overall"), each = 3))
+    expect_equal(df$percent[df$outer == "Overall"], c(165, 168, 333) / 333)
+    bars <- ggplot2::layer_data(renderedPlot(r), 1)
+    expect_equal(sort(bars$prop), sort(df$percent[df$inner != "Total"]))
+    expect_plot_snapshot("barplot-overall-stack", r$plot)
+})
+
+test_that("barplot: a quarter of a bar of space before the Overall category, bar widths unchanged", {
+    skip_if(utils::packageVersion("ggplot2") < "4.0.0")
+    bars <- function(...) ggplot2::layer_data(renderedPlot(overallBarplot(...)), 1)
+    for (horizontal in c(FALSE, TRUE))
+        expect_equal(unique(as.numeric(bars(barType = "stack", horizontal = horizontal)$x)), c(1, 2, 3, 4.25))
+    for (barType in c("stack", "dodge", "dodge2")) {
+        widths <- function(overall) with(bars(barType = barType, overall = overall), unique(round(xmax - xmin, 6)))
+        expect_equal(widths(TRUE), widths(FALSE))
+    }
+})
+
+test_that("barplot: Overall category per facet, with weights", {
+    data <- testData
+    data$w <- seq_len(nrow(data)) %% 3 + 0.5
+    state <- overallBarplot(data, facet = "island", counts = "w")$plot$state
+    expected <- stats::aggregate(w ~ sex + island, data = data[stats::complete.cases(data[c("species", "sex", "island")]), ], FUN = sum)
+    overall <- state[state$species == "Overall", ]
+    expect_equal(overall$.COUNTS[order(overall$island, overall$sex)], expected$w)
+})
+
+test_that("barplot: Overall category after Other and the missing values", {
+    data <- lumpData
+    data$x[1:3] <- NA
+    r <- overallBarplot(data, "x", "g", ignoreNA = FALSE, lumpRows = TRUE, lumpProp = 10, order = "decreasing", frequencyTable = TRUE)
+    last <- c("Other", "(Missing)", "Overall")
+    expect_equal(utils::tail(levels(r$plot$state$x), 3), last)
+    expect_equal(utils::tail(unique(r$frequencies$asDF$outer), 3), last)
+    axis <- ggplot2::ggplot_build(renderedPlot(r))$layout$panel_params[[1]]$x
+    expect_equal(utils::tail(axis$get_labels(), 3), last)
+})
+
+test_that("barplot: a category already named Overall is not merged", {
+    data <- testData
+    levels(data$species)[1] <- "Overall"
+    state <- overallBarplot(data)$plot$state
+    expect_equal(levels(state$species), c("Overall", "Chinstrap", "Gentoo", "Overall.1"))
+    expect_equal(state$.COUNTS[state$species == "Overall"], c(73, 73))
+})
+
+test_that("barplot: no Overall category outside its conditions", {
+    noOverall <- function(...) expect_false("Overall" %in% levels(overallBarplot(...)$plot$state$species))
+    noOverall(overall = FALSE)
+    noOverall(columns = NULL)
+    noOverall(yaxis = "count")
+    noOverall(percentWithin = "group")
+    noOverall(percentWithin = "total")
 })

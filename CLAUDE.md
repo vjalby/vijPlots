@@ -32,7 +32,7 @@ It disappeared once that library was updated to `jmvcore` 28.3 (2026-10-26): `te
 runs with 0 warnings. So if it comes back in the tests, first check `packageVersion("jmvcore")`.
 
 **jamovi 29 (pre-release 29.0.0.0, jmvtools 29.0; checked 2026-12-19).** `/Applications/_Applications/jamovi.app`
-(the `jamovi_home` option) is now jamovi 29, `jamovi 28.app` is 28.21. R 4.6.2 (28: 4.6.0), ggplot2 4.0.5
+(the `jamovi_home` option) is now jamovi 29, `jamovi28.app` is 28.21. R 4.6.2 (28: 4.6.0), ggplot2 4.0.5
 (4.0.3), S7 1.0.1, rlang 1.3.0, still jmvcore "28.3" (another build). vijPlots 1.5.1.0 works there without
 any code change: built in a temporary copy, 1648 tests passed with jamovi 29's R, 0 warnings, the 284 visual
 snapshots unchanged, generated `R/*.h.R`/`inst/` identical. In the interface, only `barplot`'s panel
@@ -44,8 +44,10 @@ was opened (no plot drawn).
   `Hmisc`, `gridExtra`...). The compiler knows it and bundles `forcats`, `ggstats`, `hms`, `patchwork` with
   vijPlots (and will bundle `ca` with vijMulti, which declares it). The `.jmo` still shrinks, 11.2 -> 7.9 MB:
   haven 2.6.0 no longer pulls in `readr`/`vroom`/`tzdb`/`bit64`/`bit`/`clipr`.
-- **`jmvtools::install()` fails with "spawn node ENOENT"** (jmvtools 29.0 bug: its `esbuild-wasm` starts
-  `node` by name, and the one bundled in the `node` package isn't in the PATH; `prepare()` is fine). Run first:
+- **`jmvtools::install()` fails with "spawn node ENOENT"** with jmvtools 29.0 (its `esbuild-wasm` starts
+  `node` by name, and the one bundled in the `node` package isn't in the PATH; `prepare()` is fine). **Fixed in
+  jmvtools 29.3** (jamovi commit `290ef03`, 2026-12-19; needs `node` >= 1.4): checked by building a copy with that
+  commit applied to 29.0, without the workaround. With 29.0 only, run first:
   `Sys.setenv(PATH = paste(dirname(node:::node()), Sys.getenv("PATH"), sep = ":"))`.
 - Visual snapshots with jamovi's R: `vdiffr` from the local library segfaults (linked to the system's R);
   use a copy whose `libR.dylib` path is changed with `install_name_tool`.
@@ -88,7 +90,7 @@ rebuilt. After the release commit, remind the user to create a git tag, prefixed
 `v1.3.3` itself is annotated, but don't redo it): `git tag vX.Y.Z <commit>` then
 `git push origin vX.Y.Z`. vijPlots 1.4.0 was released on 2026-11-08 (tag `v1.4.0`, commit
 `3058449`), 1.5.0 on 2026-12-13 (tag `v1.5.0`, commit `69a6515`). Development of 1.5.1 started
-on 2026-12-17 (commit `b2b7ce5`): `DESCRIPTION` at `1.5.1.0`, `0000.yaml` at `1.5.1`. Next feature planned: an "Overall" ("Ensemble") group of bars in `barplot`.
+on 2026-12-17 (commit `b2b7ce5`): `DESCRIPTION` at `1.5.1.0`, `0000.yaml` at `1.5.1`.
 
 Testing (testthat edition 3, run from the package root after `devtools::load_all(".")`):
 
@@ -102,11 +104,11 @@ There is no CI workflow in this repo (no `.github/`) and no `renv`/`air.toml` â€
 either is present or run commands that depend on them.
 
 **Building and testing for jamovi 2.7** (2026-11-07). jamovi 2.7.41 is installed next to jamovi 28
-(`/Applications/_Applications/jamovi 2.7.41.app`). The compiler builds with the R of the jamovi given
+(`/Applications/_Applications/jamovi27.app`, renamed 2026-12-20). The compiler builds with the R of the jamovi given
 as `--home` (2.7.41: R 4.5.0, ggplot2 3.5.2, jmvcore 2.7.35, rlang 1.1.6; ggstats 0.9.0 and ggrepel
-0.9.6 come from jamovi's own `jmv` module, not from the `.jmo`). `jmvtools::install(home = ...)` breaks
-on the space in the path and would overwrite the jamovi 28 `.jmo`, so call the compiler directly:
-`system2(node:::node(), c(jmvtools:::jmcPath(), "--build", ".", "--home", shQuote("/Applications/_Applications/jamovi 2.7.41"), "--jmo", "vijPlots_X.Y.Z-jamovi2.7.jmo"))`
+0.9.6 come from jamovi's own `jmv` module, not from the `.jmo`). `jmvtools::install(home = ...)`
+would overwrite the current version's `.jmo` (same default name), so call the compiler directly:
+`system2(node:::node(), c(jmvtools:::jmcPath(), "--build", ".", "--home", "/Applications/_Applications/jamovi27", "--jmo", "vijPlots_X.Y.Z-jamovi2.7.jmo"))`
 (dependencies go to `build/R4.5.0-arm64-macos`). The test suite can then run with jamovi 2.7's R
 (`R_HOME=<app>/Contents/Frameworks/R.framework/Versions/Current/Resources`, `.libPaths()` = that
 build dir + `<app>/Contents/Resources/modules/base/R` + `.../jmv/R`, `CI=true` since snapshots
@@ -115,6 +117,29 @@ not vijPlots bugs: `likertplot`'s Mann-Whitney p-values (R 4.6's `wilcox.test()`
 p-values with ties, R 4.5 warns and uses the normal approximation; the tests' expected values are
 R 4.6's), and an `is.ggproto()`
 deprecation warning raised by ggh4x 0.3.0's `facetted_pos_scales()` in `mosaic` facets.
+
+**Building for an older jamovi (28, 2.7): occasional, only for tests (user, 2026-12-20).** The user tests mostly in the
+current version and doesn't distribute the `.jmo`s: at a release, jamovi takes the source from GitHub and builds the
+module itself, for its current versions on the 3 platforms. So no need for `.jmo` names per version (recreated at each
+build) or a build helper: `options(jamovi_home = "/Applications/_Applications/jamovi28")` (or `jamovi27`), then
+`jmvtools::install()`, the other versions closed. Checked 2026-12-20 for 28 (`--build`): dependencies in
+`build/R4.6.0-arm64-macos`, `R/` and `inst/` unchanged, 1668 tests passed with jamovi 28's R.
+
+**The previous jamovi version (28 now) has its own modules folder, `jamovi_old`, on this Mac (2026-12-20).** All
+versions share `~/Library/Application Support/jamovi/modules` (hard-coded), so a `.jmo` installed in one replaces the
+others'. `jamovi28.app` (renamed) uses `~/Library/Application Support/jamovi_old` as a fake home: its modules and settings
+are in `jamovi_old/Library/Application Support/jamovi`; links lead to the real Documents, Desktop, Downloads and
+Library/Fonts. Set by three lines at the end of its `Contents/Resources/env.conf`: `HOME=` (read by the server),
+`CFFIXED_USER_HOME=` (R engine), both with the full path, unquoted, then `JAMOVI_HOME=..`, **after `HOME`** (the server
+also takes `HOME` for the app's folder: without it, no R engine, no analysis runs).
+- `jamovi_old/LISEZ-MOI.txt` has these lines and the steps for the next version (29 becomes the old one when 30 is out:
+  the folder name is generic on purpose, user's idea). Add the lines again after updating the old version. Never copy
+  one version's `env.conf` to another: it holds `JAMOVI_R_VERSION`.
+- macOS denies writing in the app to Claude: prepare the file, the user copies it with the Finder.
+- Two versions can't run at once (shared Electron lock and caches, in `jamovi`): close 29 before installing in 28, and
+  the reverse.
+- `jamovi27.app` (2.7.41) has the same three lines, so it shares `jamovi_old` with 28 (user's choice: only for the last
+  tests before dropping 2.7). A module installed in one replaces the other's: set `modules` aside during 2.7 tests.
 
 **Dropping jamovi 2.7: planned, not decided (2026-12-19).** The user expects jamovi 29's release (28 becoming "solid")
 to end module updates for 2.7. Advice given: keep 1.5.1 compatible with 2.7, as its last version, and clean up in the
@@ -1044,21 +1069,32 @@ groups of different sizes. Saved documents hold the option, so they keep their s
   and dropped; the help page warns about stacked "Within groups".
 - Frequency table (`ofTotal` of `vijFrequencyTable()`): one block per category, its Total being the height of
   the stacked bar, a last overall Total row (one per facet, as the plot's percentages), no "Cumulative %".
-  Count mode still ignores `percentWithin` (blocks within groups).
+- **Count mode has the same table as "Of total"** (user's decision, 2026-12-20; it was blocks within groups): same
+  plot up to the y scale, so same table, and `percentWithin` is disabled there. Rule: the table follows the bars
+  (one block per category), except "Within groups", whose percentages need a block per group. Documents with a
+  group, counts and the table change when re-run (percentages and layout, not the counts). No group: unchanged.
 
-### Planned after 1.5.0: "Overall" ("Ensemble") bars in `barplot` (discussed 2026-12-13, not decided)
+### `barplot`: "Overall (all categories)" (2026-12-20, 1.5.1)
 
-The margin of a crosstab, as a level added to the variable the percentages are computed within
-(`percentWithin`, the "outer" of `.tableBlocks()`): within groups, an extra group (one more bar per
-category, a legend entry); within categories, an extra category (a last cluster, or a last 100% stacked
-bar). Percent mode with a group only (in counts the Overall bar is the sum of the others; without a group,
-a 100% bar). Sketch: in `.run()`, after `dplyr::count()`, add rows summing `.COUNTS` over the outer
-variable (per facet); `ggstats::StatProp`'s `by` then gives the right %. Points to decide: stacked with
-"% within groups" (disable?); level order "Other", "(Missing)", "Overall" (`fct_na_value_to_level()` in
-`.plot()` puts NA last); its colour (`vijColorScale(lastColor =)` handles one special level, already used
-by "Other"); a dashed separator before an Overall category (`geom_vline(xintercept = n - 0.5)`);
-frequency table unchanged or with an Overall block; translated label in `.run()` (saved in the `.omv`,
-like "Other") or editable. Cost about 30-40 lines plus YAML and tests; `mrcrosstabs` could follow.
+`overall` (checkbox in "Plot Options", unchecked by default; first placed under "Within categories", which made the
+"Y-Axis" block too heavy: moved, user's decision) adds the margin of the crosstab as a last category:
+the distribution of the groups over all the categories, per facet. `private$.overallBar()`: a group, percentages, within
+categories (stacked or grouped bars); ignored otherwise.
+- **Within categories only, to start (user's decision):** there, Overall is just an axis tick, with no colour, legend entry
+  or conflict with "Other". In counts or "Of total" it would be the sum of the other bars. "Within groups" with grouped
+  bars also makes sense (an extra group) and could follow: to decide then, its colour next to "Other"'s (`lastColor =`
+  handles one special level) and its place after "(Missing)". Meaningless within groups when stacked. `mrcrosstabs`
+  already has a similar `overall` column in its table.
+- Rows added in `.run()` after sorting and lumping, so the state and the frequency table (one more block) follow with no
+  change to `vijFrequencyTable()`. The missing category becomes a text level there (saved in the run's language, like
+  "Other"): a real `NA`, or an `NA` level, is always put last on the axis by ggplot2, after Overall.
+  `make.unique()`: a category already named "Overall" or "(Missing)" is not merged ("Overall.1").
+- **A quarter of a bar of space** before it, through `scale_x_discrete(palette = )`: the `n` positions of the categories, the last
+  one at `n + 0.25` (0.5 was tried: too far, user). Preferred to a dashed line (user's reservation) and to a whole empty category (looks like a category
+  without cases). `palette` isn't in jamovi 2.7's ggplot2 3.5.2 (an error there), hence the version test: no space on 2.7.
+  Remove the test when 2.7 is dropped.
+- Label `.("Overall [category]")`: the context gives "Ensemble" in French, "Overall" alone being "Globalement"
+  (`mrcrosstabs`, `likertplot`).
 
 ### Appearance options (findings of 2026-10-29 to 2026-11-21)
 

@@ -55,20 +55,25 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 table$getColumn('cumPercent')$setVisible(FALSE)
         },
         .tableBlocks = function() {
-            # Rows are grouped by the variable the percentages are computed within (as in the plot), by category
-            # for the percentages of the total (a block's total is the height of the stacked bar).
-            # In count mode, percentWithin is disabled in the UI, so it has no effect: within groups.
+            # One block per category, as the bars (a block's total is the height of the stacked bar), except
+            # for the percentages within groups. Counts: percentages of the total (percentWithin has no effect)
             if (is.null(self$options$columns))
                 list(outer = NULL, inner = self$options$rows, ofTotal = FALSE)
-            else if (self$options$yaxis == "count" || self$options$percentWithin == "group")
+            else if (self$options$yaxis == "percent" && self$options$percentWithin == "group")
                 list(outer = self$options$columns, inner = self$options$rows, ofTotal = FALSE)
             else
-                list(outer = self$options$rows, inner = self$options$columns, ofTotal = self$options$percentWithin == "total")
+                list(outer = self$options$rows, inner = self$options$columns,
+                     ofTotal = self$options$yaxis == "count" || self$options$percentWithin == "total")
         },
         .paretoCurve = function() {
             # Decreasing order, vertical bars, no group, not stacked, no facet
             self$options$pareto && self$options$order == "decreasing" && is.null(self$options$columns) &&
                 self$options$barType != "stack" && !self$options$horizontal && is.null(self$options$facet)
+        },
+        .overallBar = function() {
+            # Group variable, percentages within categories
+            self$options$overall && !is.null(self$options$columns) &&
+                self$options$yaxis == "percent" && self$options$percentWithin == "category"
         },
         .run = function() {
             if (is.null(self$options$rows))
@@ -115,6 +120,20 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             # "Other" last, whatever the order
             for (varName in lumpedNames)
                 plotData[[varName]] <- forcats::fct_relevel(plotData[[varName]], otherLevel, after = Inf)
+
+            # Overall category (counts summed over the categories), last. NA becomes a text level: ggplot2 would
+            # put it after "Overall". make.unique(): a category may already have one of these names
+            if (private$.overallBar()) {
+                overallData <- dplyr::count(plotData, dplyr::pick(dplyr::all_of(setdiff(varNames, categoryName))),
+                                            wt = .data[[".COUNTS"]], name = ".COUNTS")
+                categories <- plotData[[categoryName]]
+                newLevels <- utils::tail(make.unique(c(levels(categories), vijLabelNA(self)(NA), .("Overall [category]"))), 2)
+                if (anyNA(categories))
+                    categories <- forcats::fct_na_value_to_level(categories, newLevels[1])
+                plotData[[categoryName]] <- forcats::fct_expand(categories, newLevels[2])
+                overallData[[categoryName]] <- factor(newLevels[2], levels(plotData[[categoryName]]))
+                plotData <- rbind(plotData, overallData)
+            }
 
             if (self$options$frequencyTable) {
                 blockNames <- private$.tableBlocks()
@@ -348,7 +367,11 @@ barplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             }
 
             # Show unused levels (if checked in data/var setting)
-            plot <- plot + ggplot2::scale_x_discrete(drop = FALSE, labels = labelNA)
+            # A quarter of a bar of space before the overall category, the last one (palette: not in jamovi 2.7's ggplot2)
+            if (private$.overallBar() && utils::packageVersion("ggplot2") >= "4.0.0")
+                plot <- plot + ggplot2::scale_x_discrete(drop = FALSE, labels = labelNA, palette = function(n) c(seq_len(n - 1), n + 0.25))
+            else
+                plot <- plot + ggplot2::scale_x_discrete(drop = FALSE, labels = labelNA)
 
             # Axis Limits & flip
             if (self$options$horizontal) {

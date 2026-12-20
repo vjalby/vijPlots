@@ -1528,6 +1528,11 @@ msgstr "% des catégories"
 msgid "Category Axis"
 msgstr "Axe des catégories"
 
+#: R/barplot.b.R
+msgctxt "category"
+msgid "Overall"
+msgstr "Ensemble"
+
 #: R/multcorresp.b.R
 #: multcorresp/results/categoryplot.title
 msgid "Category Plot"
@@ -4462,6 +4467,10 @@ msgstr "Valeurs aberrantes"
 #: likertplot/options/pValue/overall.title
 msgid "Overall"
 msgstr "Globalement"
+
+#: barplot/options/overall.title
+msgid "Overall (all categories)"
+msgstr "Ensemble des catégories"
 
 #: mrcrosstabs/options/overall.title
 msgid "Overall (all groups)"

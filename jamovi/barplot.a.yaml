@@ -105,11 +105,16 @@ options:
       options:
         - title: Of total
           name:  total
-        - title: Within groups
-          name:  group
         - title: Within categories
           name:  category
+        - title: Within groups
+          name:  group
       default: total
+
+    - name: overall
+      title: Overall (all categories)
+      type: Bool
+      default: false
 
     - name: singleColor
       title: Use color No.

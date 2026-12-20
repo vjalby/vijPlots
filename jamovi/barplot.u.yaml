@@ -80,14 +80,14 @@ children:
                     optionPart: total
                     enable: (!(!columns) && yaxis_percent)
                   - type: RadioButton
-                    name: percentWithin_gGroup
-                    optionName: percentWithin
-                    optionPart: group
-                    enable: (!(!columns) && yaxis_percent)
-                  - type: RadioButton
                     name: percentWithin_category
                     optionName: percentWithin
                     optionPart: category
+                    enable: (!(!columns) && yaxis_percent)
+                  - type: RadioButton
+                    name: percentWithin_gGroup
+                    optionName: percentWithin
+                    optionPart: group
                     enable: (!(!columns) && yaxis_percent)
       - type: LayoutBox
         margin: large
@@ -166,6 +166,9 @@ children:
                     enable: (barType_stack)
                   - type: CheckBox
                     name: horizontal
+                  - type: CheckBox
+                    name: overall
+                    enable: (!(!columns) && yaxis_percent && percentWithin_category)
           - type: LayoutBox
             cell:
               column: 1

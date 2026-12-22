@@ -43,6 +43,7 @@ items:
         - order
         - yaxis
         - percentWithin
+        - overall
         - lump
         - lumpProp
         - lumpLabel

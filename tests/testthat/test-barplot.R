@@ -460,6 +460,23 @@ test_that("barplot: frequency table, percentages of the total", {
     expect_equal(df$percent, df$counts / 333)
 })
 
+test_that("barplot: frequency table, category named Total", {
+    # the label of the overall total must differ from the category's (hidden by combineBelow otherwise)
+    totalData <- testData
+    levels(totalData$species)[3] <- "Total"
+    r <- vijPlots::barplot(
+        data = totalData,
+        rows = "species",
+        columns = "sex",
+        facet = NULL,
+        counts = NULL,
+        frequencyTable = TRUE
+    )
+    df <- r$frequencies$asDF
+    expect_equal(df$outer, c(rep(c("Adelie", "Chinstrap", "Total"), each = 3), "Total.1"))
+    expect_equal(df$counts, c(73, 73, 146, 34, 34, 68, 58, 61, 119, 333))
+})
+
 test_that("barplot: percentages of the total, plot and table per facet", {
     for (ignoreNA in c(TRUE, FALSE)) {
         r <- vijPlots::barplot(

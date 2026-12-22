@@ -907,6 +907,7 @@ barplotResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "order",
                     "yaxis",
                     "percentWithin",
+                    "overall",
                     "lump",
                     "lumpProp",
                     "lumpLabel",

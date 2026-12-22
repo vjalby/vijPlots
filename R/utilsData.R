@@ -74,7 +74,10 @@ vijFrequencyTable = function(self, plotData, inner, outer = NULL, facet = NULL, 
         }
         if (ofTotal) {
             rowNo <- rowNo + 1
-            table$addRow(rowKey = rowNo, values = list(facet = labelOf(facetLevel), outer = .("Total"), inner = "",
+            # make.unique(): the label would be hidden (combineBelow) after a category named "Total"
+            outerLabels <- vapply(outerLevels, labelOf, "")
+            totalLabel <- utils::tail(make.unique(c(outerLabels, .("Total"))), 1)
+            table$addRow(rowKey = rowNo, values = list(facet = labelOf(facetLevel), outer = totalLabel, inner = "",
                                                        counts = sum(facetData$.COUNTS), percent = 1, cumPercent = ""))
             for (col in setdiff(blockColumns, 'facet'))
                 table$addFormat(rowKey = rowNo, col = col, jmvcore::Cell.BEGIN_END_GROUP)

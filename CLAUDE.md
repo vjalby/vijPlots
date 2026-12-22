@@ -237,7 +237,9 @@ declare in the YAML: put them in `jamovi/docs/`, jmvtools 29.0 copies the folder
   give modules its version, jmvcore is 28.3 in both 28 and 29, but jmv is 29.0 in jamovi 29 and 2.8.0 before
   (`FALSE` in the local R, without jmv). Checked in jamovi 29's interface for the 4 visible ones. As long as jamovi
   2.7/28 are supported, an option changed in one of these analyses means updating **both** the message (and `fr.po`)
-  and the page. Then remove the 4 visible ones altogether: `.showHelpMessage()`, its call in `.init()`, the `fr.po`
+  and the page. **Rule (user, 2026-12-22):** correct what becomes wrong in the messages, but don't enrich them: new
+  explanations go to the pages only. A message is a single `msgid`: change `fr.po` and `catalog.pot` with the code, or
+  it goes back to English. Then remove the 4 visible ones altogether: `.showHelpMessage()`, its call in `.init()`, the `fr.po`
   strings. `utils.R` being shared, **vijMulti loses its messages on jamovi 29 too: write its help pages (PCA, CA,
   MCA) before its next release.**
 - **Trying without touching the installed jamovi:** its server runs alone, in a browser: from `Contents/MacOS`, export
@@ -364,8 +366,12 @@ are passed explicitly (user's preference), `self` is only used for `self$data`, 
   documents unchanged), `.qqData()` calls `private$.roundToRange()`, which rounds the points' and band's
   `x`/`y`/`lower`/`upper` to 1/10,000 of each column's range (`r[1] + round((x - r[1]) / step) * step` on
   finite values, KS's `±Inf` kept; `signif()` would wreck a narrow range like 12340-12350): every row kept,
-  shift <= 1/20,000 of the range, rendering unchanged. Ranges are taken over all groups, so above the
-  threshold a group is no longer bit-identical to its plot alone (the per-group test uses iris, far below).
+  shift <= 1/20,000 of the range, rendering unchanged. **Changed 2026-12-22:** rounded within each group, with
+  the step `min(range / 10,000, IQR / 250)`: with an extreme value (0-100 plus 1e7) or groups of very different scales, the
+  other values collapsed onto a few levels, visible with a manual axis range or free scales. 250 and not 500 or 1000:
+  1,000,000 Cauchy values, 3 groups, detrended give 2.67 MB (3.44 and 4.39 otherwise); normal values unchanged (0.29 MB
+  at 300,000, 0.50 detrended). The threshold is still on all the observations, so above it a group may differ from its
+  plot alone (rounded or not).
   Along with it, the per-group `rbind()` uses `unname()`: a named list gave character row names (`a.1`...),
   0.9 MB at 300,000 rows. Measured: 300,000 rows 6.1-6.5 -> 0.23-0.28 MB (Pointwise, KS, detrended ELL), 2
   groups 7.9 -> 0.41 MB, 1,000,000 rows and 3 groups 21.6 -> 0.71 MB. Rejected: thinning points and band to
@@ -837,15 +843,20 @@ the "ts" band followed each group (it always uses the sample's robust centre/sca
   `enable: (!facet)` / `(!group)` on the two `VariablesListBox` targets had no effect in jamovi, so both
   could be filled.
 - **Review of 2026-12-03.** The "ts" band ignoring the given parameters, and boot/ELL staying on the law
-  with the Q-Q line, were raised again: already decided above, left as is. Fixed: (1) with given parameters
+  with the Q-Q line, were raised again: already decided above, left as is (raised a third time on 2026-12-22:
+  only the help page was corrected, it said every band is around the line). Fixed: (1) with given parameters
   (no per-group checks), a one-case group crashed the bootstrap band (`apply()` turned the 1×B matrix into a
   vector: now wrapped in `matrix(..., n, B)`, identical for n ≥ 2) and the "ts" band (no scale with one
   value): the per-group checks (n ≥ 2, non-zero variance) now also run with a "ts" band. (2) The "MME" of
   the uniform was min/max (the MLE) and that of the log-normal the moments of the logs (≈ MLE): now
   `mean ± √3 sd` and `sdlog² = log1p((s / m)^2)` (exact for a tiny CV, where `log(1 + x)` gave 0), `meanlog = log(m) - sdlog²/2`; the uniform's MLE is min/max
   (computed by hand, `MASS::fitdistr()` has no uniform; it used to error). `s` stays `stats::sd()` (n - 1),
-  like the other MME (user's decision): standardized data then give exactly N(0, 1) / ±√3. Old documents
+  like the other MME (user's decision, confirmed 2026-12-22: it is EnvStats' `mmue`; its `mme` and fitdistrplus
+  divide by n, which for the normal is the MLE): standardized data then give exactly N(0, 1) / ±√3. Old documents
   with MME on a uniform or log-normal change when re-run.
+- **No "ts" band with a non-Normal distribution (2026-12-22, 1.5.1):** it was drawn, wrong, with a warning; now only
+  the warning. `private$.bandType()` alone decides which band is drawn: `"none"`, not `NULL` (`NULL == "ts"` is
+  `logical(0)`, an error in an `if`). The entry can't be disabled in the UI (`enable:` is for the whole ComboBox).
 - `MASS::fitdistr()`'s MLE (logistic, Weibull, gamma) raises "NaNs produced" warnings while `optim()`
   explores invalid values, more often on small groups (pre-existing; whether jamovi shows them not
   checked), avoided in the tests.
@@ -1265,6 +1276,8 @@ Each test file (`tests/testthat/test-<name>.R`) exercises two levels:
 reproducible across OS/font/graphics-device combinations; the full visual diff only runs locally.
 Locally, `vdiffr`/snapshot-based checks also no-op unless `NOT_CRAN` is set truthy — call
 `Sys.setenv(NOT_CRAN = "true")` before running tests interactively, or they'll silently skip.
+When several test files run in parallel, `principal-labelvar` may fail (2026-12-22): ggrepel stops placing labels after
+0.5 s (`max.time`), so their positions depend on the machine's load. Run `test-principal.R` alone before concluding.
 `vdiffr` is deliberately not in `Suggests` (removed 2026-11-21): the jamovi compiler installs
 `Suggests` into the `.jmo` like `Imports` (0.24 MiB for nothing at runtime). Install it in the local
 R library on each machine (`install.packages("vdiffr")`) to run the visual snapshots.

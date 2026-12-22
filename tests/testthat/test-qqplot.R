@@ -131,6 +131,21 @@ test_that("qqplot: bootstrap and tail-sensitive bands", {
     expect_plot_snapshot("qqplot-pp-band-boot", testPlot)
 })
 
+test_that("qqplot: no tail-sensitive band with a non-Normal distribution, but a warning", {
+    run <- function(...) do.call(vijPlots::qqplot, list(data = testData, dep = "Petal.Length", band = TRUE, methodQQ = "ts", ...))
+    hasRibbon <- function(r) any(vapply(renderedPlot(r)$layers, function(l) inherits(l$geom, "GeomRibbon"), logical(1)))
+    hasWarning <- function(r) any(vapply(r$items, inherits, logical(1), "Notice"))
+    for (group in list(NULL, "Species")) {
+        gamma <- run(group = group, distrib = "gamma", paramEstMethod = "mme")
+        expect_null(gamma$plot$state$qq$band)
+        expect_false(hasRibbon(gamma))
+        expect_true(hasWarning(gamma))
+        normal <- run(group = group)
+        expect_true(hasRibbon(normal))
+        expect_false(hasWarning(normal))
+    }
+})
+
 test_that("qqplot: random bands are reproducible and leave the global RNG alone", {
     set.seed(1)
     seed <- get(".Random.seed", envir = globalenv())
@@ -386,9 +401,11 @@ test_that("qqplot: above 10,000 observations, points and band are rounded to 1/1
     }
     for (group in list(NULL, "g")) {
         qq <- run(x, group)
+        # rounded within each group
         for (k in c("points", "band"))
-            for (col in intersect(names(qq[[k]]), c("x", "y", "lower", "upper")))
-                expect_lt(onGrid(qq[[k]][[col]]), 1e-6)
+            for (part in if (is.null(group)) list(qq[[k]]) else split(qq[[k]], qq[[k]]$.GROUP))
+                for (col in intersect(names(part), c("x", "y", "lower", "upper")))
+                    expect_lt(onGrid(part[[col]]), 1e-6)
         # observed values move by half a step at most
         expect_lte(max(abs(sort(qq$points$y) - sort(x))), diff(range(x)) / 20000 * (1 + 1e-9))
         # the KS band's infinite bounds stay infinite
@@ -398,4 +415,18 @@ test_that("qqplot: above 10,000 observations, points and band are rounded to 1/1
     }
     # not rounded up to 10,000 observations
     expect_identical(run(x[1:10000])$points$y, sort(x[1:10000]))
+})
+
+test_that("qqplot: the rounding keeps the detail with an extreme value or groups of different scales", {
+    run <- function(data, group = NULL) do.call(vijPlots::qqplot, list(data = data, dep = "x", group = group, band = TRUE))$plot$state$qq$points
+    # the values move by half a step (IQR/250) at most
+    expectClose <- function(rounded, x) expect_lte(max(abs(sort(rounded) - sort(x))), stats::IQR(x) / 500 * (1 + 1e-6))
+    x <- withr::with_seed(1, stats::runif(10001, 0, 100))
+    x[1] <- 1e7
+    expectClose(run(data.frame(x = x))$y, x)
+    data <- data.frame(x = withr::with_seed(1, stats::rnorm(10002)), g = factor(rep(c("a", "b"), 5001)))
+    data$x[data$g == "b"] <- 10000 * data$x[data$g == "b"]
+    points <- run(data, "g")
+    for (level in c("a", "b"))
+        expectClose(points$y[points$.GROUP == level], data$x[data$g == level])
 })

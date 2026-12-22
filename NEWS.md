@@ -4,6 +4,7 @@
 * Q-Q & P-P Plots: faster tail-sensitive band
 * Q-Q & P-P Plots: the Bootstrap and Tail-sensitive bands are limited to 10,000 observations per group (they could run out of memory on large variables); the Pointwise, Kolmogorov-Smirnov and ELL bands have no limit
 * Q-Q & P-P Plots: large variables (above about 150,000 observations with a confidence band) no longer leave jamovi calculating forever
+* Q-Q & P-P Plots: the Tail-sensitive band is no longer drawn with a non-Normal distribution, for which it is not valid (only a warning was shown)
 * Scatterplot: the Smooth line now works on large data (above about 50,000 points it used to never show); its confidence interval is not drawn above 10,000 points per line
 * Area Chart: with "Stacked 100%", the manual range of the Y-axis is now entered in percentages (0 to 100), as in the other plots
 * Bar Plot: with a group, percentages can be computed "Of total", the new default; the plot and the frequency table follow this choice. Existing documents keep their setting

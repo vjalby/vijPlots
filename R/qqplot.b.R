@@ -74,8 +74,8 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             byGroup <- !is.null(groupVar) && self$options$paramMethod == "paraEstimate"
             standardizeByGroup <- !is.null(groupVar) && self$options$standardize
-            tsBand <- self$options$type == "QQ" && self$options$band && self$options$methodQQ == "ts"
-            levels <- if (byGroup || standardizeByGroup || (!is.null(groupVar) && tsBand)) levels(droplevels(data[[groupVar]])) else NULL
+            bandType <- private$.bandType()
+            levels <- if (byGroup || standardizeByGroup || (!is.null(groupVar) && bandType == "ts")) levels(droplevels(data[[groupVar]])) else NULL
             for (level in levels) {
                 x <- data[[depVar]][data[[groupVar]] == level]
                 if (length(x) < 2)
@@ -85,8 +85,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             }
 
             # Simulated bands (n x 1000 draws): at most 10,000 observations per group
-            simBand <- self$options$band && ((self$options$type == "QQ" && self$options$methodQQ %in% c("boot", "ts")) ||
-                                             (self$options$type == "PP" && self$options$methodPP == "boot"))
+            simBand <- bandType %in% c("boot", "ts")
             if (simBand && (if (is.null(groupVar)) nrow(data) else max(table(data[[groupVar]]))) > 10000) {
                 if (self$options$type == "QQ")
                     vijErrorMessage(self, jmvcore::format(.("The {band} band is limited to 10,000 observations per group. Use the Pointwise or ELL band instead."),
@@ -160,7 +159,9 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             #### Points, reference line and band ####
 
-            if (tsBand && distrib != "norm")
+            # Tail-sensitive band selected with a non-Normal distribution: not drawn
+            bandNotValid <- self$options$band && bandType == "none"
+            if (bandNotValid)
                 vijWarningMessage(self, .("Tail-sensitive confidence bands are only valid for the Normal distribution."))
 
             image <- self$results$plot
@@ -195,7 +196,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             xy <- ggplot2::aes(x = .data$x, y = .data$y)
             band <- ggplot2::aes(x = .data$x, ymin = .data$lower, ymax = .data$upper)
-            if (self$options$band) {
+            if (!is.null(qq$band)) {
                 # Outline (drawn with groups only): 0.1 for the Q-Q band, as qqplotr's geom; default width for the P-P band
                 if (is.null(colorVar) && self$options$type == "QQ")
                     plot <- plot + ggplot2::geom_ribbon(data = qq$band, band, alpha = 0.5, linewidth = 0.1, fill = "darkgrey")
@@ -420,24 +421,32 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 vijErrorMessage(self, jmvcore::format(.("Unable to estimate the distribution parameters of group {group} using {method} method."), group = level, method = toupper(method)))
             params
         },
+        # Band to draw, "none" if not selected or not valid (tail-sensitive: Normal distribution only)
+        .bandType = function() {
+            if (!self$options$band)
+                return("none")
+            if (self$options$type == "PP")
+                return(self$options$methodPP)
+            if (self$options$methodQQ == "ts" && self$options$distrib != "norm")
+                return("none")
+            self$options$methodQQ
+        },
         # Points, reference line and band from the selected data
         .qqPlotData = function(data, params, byGroup = FALSE) {
-            if (!self$options$band)
-                bandType <- NULL
-            else if (self$options$type == "QQ")
-                bandType <- self$options$methodQQ
-            else
-                bandType <- self$options$methodPP
             groupVar <- self$options$group
             private$.qqData(data[[self$options$dep]], if (is.null(groupVar)) NULL else data[[groupVar]],
                             self$options$distrib, params, byGroup, self$options$type, self$options$detrend,
-                            self$options$refType == "identity", bandType)
+                            self$options$refType == "identity", private$.bandType())
         },
         # Points, reference line and band of each group (in .GROUP; params: one set, or one per level when byGroup), seed 42 for each group's random draws
         .qqData = function(smp, group, distName, params, byGroup, type, detrend, identity, bandType) {
-            if (is.null(group))
+            # Large data: values rounded so that the state stays below jamovi's 4 MiB message limit
+            large <- length(smp) > 10000
+            if (is.null(group)) {
                 qq <- withr::with_seed(42, private$.qqGroup(smp, distName, params, type, detrend, identity, bandType))
-            else {
+                if (large)
+                    qq <- private$.roundToRange(qq)
+            } else {
                 parts <- list()
                 for (level in levels(group)) {
                     inGroup <- group == level
@@ -445,6 +454,8 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                         next
                     part <- withr::with_seed(42, private$.qqGroup(smp[inGroup], distName, if (byGroup) params[[level]] else params,
                                                                    type, detrend, identity, bandType))
+                    if (large) # by group: their scales may differ
+                        part <- private$.roundToRange(part)
                     for (k in names(part))
                         if (!is.null(part[[k]]))
                             part[[k]]$.GROUP <- factor(level, levels = levels(group))
@@ -454,12 +465,9 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                            line = do.call(rbind, unname(lapply(parts, `[[`, "line"))),
                            band = do.call(rbind, unname(lapply(parts, `[[`, "band"))))
             }
-            # Large data: values rounded so that the state stays below jamovi's 4 MiB message limit
-            if (length(smp) > 10000)
-                qq <- private$.roundToRange(qq)
             qq
         },
-        # Rounds the points and band to 1/steps of each column's range (finite values only)
+        # Rounds the points and band to 1/steps of each column's range, or IQR/250 if smaller (extreme values). Finite values only
         .roundToRange = function(qq, steps = 10000) {
             for (k in c("points", "band"))
                 for (col in c("x", "y", "lower", "upper")) {
@@ -469,6 +477,9 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                         next
                     r <- range(v[ok])
                     step <- diff(r) / steps
+                    iqr <- stats::IQR(v[ok])
+                    if (iqr > 0)
+                        step <- min(step, iqr / 250)
                     if (step > 0)
                         qq[[k]][[col]][ok] <- r[1] + round((v[ok] - r[1]) / step) * step
                 }
@@ -498,7 +509,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 points <- data.frame(x = theoretical, y = if (detrend) smp - fitted else smp)
                 xLine <- range(theoretical)
                 line <- data.frame(x = xLine, y = if (detrend) 0 else slope * xLine + intercept)
-                if (!is.null(bandType)) {
+                if (bandType != "none") {
                     if (bandType == "pointwise") { # Normal confidence intervals
                         dens <- do.call(private$.distFun("d", distName), c(list(x = theoretical), params))
                         stdErr <- (slope / dens) * sqrt(probs * (1 - probs) / n)
@@ -542,7 +553,7 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 y <- do.call(pFunc, c(list(q = smp), params))
                 points <- data.frame(x = probs, y = if (detrend) y - probs else y)
                 line <- data.frame(x = c(0, 1), y = if (detrend) c(0, 0) else c(0, 1))
-                if (!is.null(bandType)) {
+                if (bandType != "none") {
                     x <- probs
                     if (bandType == "boot") { # Parametric bootstrap
                         bs <- matrix(do.call(rFunc, c(list(n = n * B), params)), n, B)
@@ -583,21 +594,21 @@ qqplotClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         .showHelpMessage = function() {
             helpMsg <- .('<p>The points, reference lines and confidence bands are computed with the methods of the <a href = "https://CRAN.R-project.org/package=qqplotr" target="_blank">qqplotr R package</a> by Alexandre Almeida, Adam Loy and Heike Hofmann, the ELL bands with the <a href = "https://CRAN.R-project.org/package=qqconf" target="_blank">qqconf R package</a>. In-depth information can be found in the documentation of these packages on CRAN site.</p>
 <p><strong>Reference line:</strong> Draws either the <em>identity line</em> (y = x) or the commonly-used <em>Q-Q line</em> that intercepts two data quantiles (Q<sub>0.25</sub> and Q<sub>0.75</sub>). P-P plot only supports identity line.</p>
-<p><strong>Confidence band:</strong> Draws a confidence band around the reference line. Several methods are available to compute the confidence band:</p>
+<p><strong>Confidence band:</strong> Draws a confidence band around the reference line (the identity line for the Bootstrap and ELL bands). Several methods are available to compute the confidence band:</p>
 <ul>
 <li><strong><em>Pointwise</em></strong> constructs pointwise confidence bands based on Normal confidence intervals;</li>
 <li><strong><em>Bootstrap</em></strong> creates pointwise confidence bands based on a parametric bootstrap;</li>
 <li><strong><em>Kolmogorov-Smirnov</em></strong> band is based on the Kolmogorov-Smirnov test;</li>
-<li><strong><em>Tail-Sensitive</em></strong> constructs a tail-sensitive confidence band but is only valid for Normal Q-Q plots;</li>
+<li><strong><em>Tail-Sensitive</em></strong> constructs a tail-sensitive confidence band, for Normal Q-Q plots only;</li>
 <li><strong><em>Equal Local Levels (ELL)</em></strong> constructs simultaneous bands using the equal local levels.</li>
 </ul>
 <p>P-P plots only support "ELL" and "Bootstrap" methods.</p>
-<p>Above about 1,000 observations, the Bootstrap band is practically the same as the Pointwise band. The Bootstrap and Tail-Sensitive bands are limited to 10,000 observations per group.</p>
+<p>Above about 1,000 observations, the Bootstrap band is practically the same as the Pointwise band (with the identity line). The Bootstrap and Tail-Sensitive bands are limited to 10,000 observations per group.</p>
 <p><strong>Detrended plot:</strong> The objects are <em>detrended</em> according to the reference line. This procedure may help reduce visual bias caused by the orthogonal distances from the points to the reference line.</p>
 <p><strong>Parameter values:</strong> The distribution parameters can be estimated from data using:</p>
 <ul>
 <li><strong>Maximum Likelihood Method</strong> (using MASS package; minimum and maximum for "uniform"): it should work with all distributions but "t";</li>
-<li><strong>Method of Moments</strong> for moment based parameters: it should work with "Normal", "Log-normal", "Beta", "Exponential", "Gamma", "Logistic" and "Uniform" distributions;</li>
+<li><strong>Method of Moments</strong> based on the unbiased variance: it should work with "Normal", "Log-normal", "Beta", "Exponential", "Gamma", "Logistic" and "Uniform" distributions;</li>
 </ul>
 <p>or entered by user:</p>
 <ul>

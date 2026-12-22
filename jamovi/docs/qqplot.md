@@ -54,6 +54,8 @@ the Exponential, values between 0 and 1 for the Beta.
   differ.
 
 **Confidence band** shows how far the points can be from the line by chance alone.
+With the **Q-Q line**, the Bootstrap and Equal Local Levels bands do not follow the
+line: they stay around the identity line. Prefer the identity line with them.
 
 **Detrended plot** shows the distance to the reference line instead of the values:
 the line becomes horizontal and small departures are easier to see.
@@ -64,7 +66,7 @@ the line becomes horizontal and small departures are easier to see.
 
 - **Maximum-likelihood (MLE)** — for all the distributions except Student.
 - **Method of moments (MME)** — for the Normal, Log-normal, Beta, Exponential,
-  Gamma, Logistic and Uniform distributions.
+  Gamma, Logistic and Uniform distributions, based on the unbiased variance.
 - **Parameter values** — enter your own.
 
 The meaning of **Parameter 1** and **Parameter 2** depends on the distribution:
@@ -84,12 +86,12 @@ The meaning of **Parameter 1** and **Parameter 2** depends on the distribution:
 
 - **Pointwise** — built for each point separately: some points out of the band are
   expected, even when the distribution is right.
-- **Bootstrap** — the same idea, by simulation. Above about 1000 values, it gives
-  practically the same band as Pointwise.
+- **Bootstrap** — the same idea, by simulation. With the identity line and above
+  about 1000 values, it gives practically the same band as Pointwise.
 - **Kolmogorov-Smirnov** — for all the points together, based on the test of the
   same name. Very wide in the tails.
 - **Tail-Sensitive (Normal)** — for all the points together, with more precise
-  tails. Only valid for the Normal distribution.
+  tails. Only valid for the Normal distribution: no band is drawn with the others.
 - **Equal Local Levels** — for all the points together, with the same attention
   given to the center and to the tails.
 
